@@ -12,6 +12,8 @@ import { Settings } from '@/pages/Settings'
 import { useTheme } from '@/hooks/useTheme'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useRecurringStore } from '@/store/recurringStore'
+import { PwaInstallProvider } from '@/context/PwaInstallContext'
+import { PwaPrompts } from '@/components/pwa/PwaPrompts'
 
 function AppBootstrap() {
   useTheme()
@@ -33,25 +35,28 @@ function AppBootstrap() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppBootstrap />
-      <PinLock />
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          duration: 2500,
-          className: 'dark:!bg-slate-800 dark:!text-white',
-        }}
-      />
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="expenses" element={<Expenses />} />
-          <Route path="friends" element={<Friends />} />
-          <Route path="friends/:id" element={<FriendDetail />} />
-          <Route path="settings" element={<Settings />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <PwaInstallProvider>
+      <BrowserRouter>
+        <AppBootstrap />
+        <PwaPrompts />
+        <PinLock />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            duration: 2500,
+            className: 'dark:!bg-slate-800 dark:!text-white',
+          }}
+        />
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="expenses" element={<Expenses />} />
+            <Route path="friends" element={<Friends />} />
+            <Route path="friends/:id" element={<FriendDetail />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </PwaInstallProvider>
   )
 }

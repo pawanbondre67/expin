@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { Moon, Sun, Lock, Target, Tag, Key } from 'lucide-react'
+import { InstallAppCard } from '@/components/pwa/InstallAppCard'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -300,6 +301,8 @@ export function Settings() {
           </ul>
         )}
       </Card>
+
+      <InstallAppCard />
 
       <Card>
         <CardHeader>
