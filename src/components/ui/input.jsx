@@ -1,4 +1,7 @@
 import { cn } from '@/lib/utils'
+import { Select } from './select'
+
+export { Select }
 
 export function Input({ className, ...props }) {
   return (
@@ -23,20 +26,6 @@ export function Label({ className, children, ...props }) {
     >
       {children}
     </label>
-  )
-}
-
-export function Select({ className, children, ...props }) {
-  return (
-    <select
-      className={cn(
-        'flex h-12 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white',
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </select>
   )
 }
 

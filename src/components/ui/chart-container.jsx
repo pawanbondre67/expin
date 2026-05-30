@@ -8,7 +8,11 @@ import { cn } from '@/lib/utils'
 export function ChartContainer({ height = 200, className, children }) {
   return (
     <div
-      className={cn('w-full min-w-0 max-w-full overflow-hidden', className)}
+      className={cn(
+        'w-full min-w-0 max-w-full overflow-hidden',
+        '[&_.recharts-sector]:outline-none [&_.recharts-sector:focus]:outline-none',
+        className,
+      )}
       style={{ height }}
     >
       <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={50}>

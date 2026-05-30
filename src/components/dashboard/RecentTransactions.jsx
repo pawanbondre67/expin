@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
@@ -5,11 +6,16 @@ import { Badge } from '@/components/ui/badge'
 import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency, formatShortDate } from '@/utils/formatters'
+import { sortExpensesByLatest } from '@/utils/calculations'
 import { useCategories } from '@/hooks/useCategories'
 import { cn } from '@/lib/utils'
 
-export function RecentTransactions({ limit = 10 }) {
-  const expenses = useExpenseStore((s) => s.expenses).slice(0, limit)
+export function RecentTransactions({ limit = 5 }) {
+  const allExpenses = useExpenseStore((s) => s.expenses)
+  const expenses = useMemo(
+    () => sortExpensesByLatest(allExpenses).slice(0, limit),
+    [allExpenses, limit],
+  )
   const currency = useSettingsStore((s) => s.currency)
   const { iconFor } = useCategories()
 

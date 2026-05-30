@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { FriendLedger } from '@/components/friends/FriendLedger'
 import { GaveMoneyModal } from '@/components/friends/GaveMoneyModal'
 import { GotMoneyModal } from '@/components/friends/GotMoneyModal'
+import { useConfirm } from '@/context/ConfirmContext'
 import { useFriendStore } from '@/store/friendStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency } from '@/utils/formatters'
@@ -19,6 +20,7 @@ import { cn } from '@/lib/utils'
 export function FriendDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const confirm = useConfirm()
   const friend = useFriendStore((s) => s.friends.find((f) => f.id === id))
   const transactions = useFriendStore((s) => s.transactions)
   const balance = useMemo(
@@ -50,11 +52,18 @@ export function FriendDetail() {
 
   const label = getBalanceLabel(balance)
 
-  const handleSettle = () => {
+  const handleSettle = async () => {
     if (balance === 0) {
       toast('Already settled up')
       return
     }
+    const ok = await confirm({
+      title: 'Settle up?',
+      message: `Record a settlement of ${formatCurrency(Math.abs(balance), currency)} with ${friend.name}? This will clear the current balance.`,
+      confirmLabel: 'Settle up',
+      cancelLabel: 'Cancel',
+    })
+    if (!ok) return
     settleFriend(id)
     toast.success('Ledger settled')
   }

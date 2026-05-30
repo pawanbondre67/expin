@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/button'
+import { useConfirm } from '@/context/ConfirmContext'
 import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency, formatDate } from '@/utils/formatters'
@@ -8,12 +9,21 @@ import { useCategories } from '@/hooks/useCategories'
 import { cn } from '@/lib/utils'
 
 export function ExpenseList({ expenses }) {
+  const confirm = useConfirm()
   const deleteExpense = useExpenseStore((s) => s.deleteExpense)
   const currency = useSettingsStore((s) => s.currency)
   const { iconFor } = useCategories()
 
-  const handleDelete = (id) => {
-    deleteExpense(id)
+  const handleDelete = async (expense) => {
+    const ok = await confirm({
+      title: 'Delete transaction?',
+      message: `Remove ${expense.category} (${formatCurrency(expense.amount, currency)})? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      destructive: true,
+    })
+    if (!ok) return
+    deleteExpense(expense.id)
     toast.success('Transaction removed')
   }
 
@@ -57,7 +67,7 @@ export function ExpenseList({ expenses }) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => handleDelete(e.id)}
+              onClick={() => handleDelete(e)}
               aria-label="Delete"
             >
               <Trash2 className="h-4 w-4 text-slate-400" />

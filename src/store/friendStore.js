@@ -141,6 +141,19 @@ export const useFriendStore = create(
         return transaction
       },
 
+      deleteTransaction: (id) => {
+        const transaction = get().transactions.find((t) => t.id === id)
+        if (!transaction) return
+
+        if (transaction.expenseId) {
+          useExpenseStore.getState().deleteExpense(transaction.expenseId)
+        }
+
+        set((state) => ({
+          transactions: state.transactions.filter((t) => t.id !== id),
+        }))
+      },
+
       settleFriend: (friendId) => {
         const balance = get().getNetBalance(friendId)
         if (balance === 0) return null

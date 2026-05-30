@@ -1,9 +1,28 @@
+import toast from 'react-hot-toast'
+import { Button } from '@/components/ui/button'
+import { useConfirm } from '@/context/ConfirmContext'
+import { useFriendStore } from '@/store/friendStore'
 import { formatCurrency, formatDate } from '@/utils/formatters'
 import { useSettingsStore } from '@/store/settingsStore'
 import { cn } from '@/lib/utils'
 
 export function FriendLedger({ transactions }) {
+  const confirm = useConfirm()
+  const deleteTransaction = useFriendStore((s) => s.deleteTransaction)
   const currency = useSettingsStore((s) => s.currency)
+
+  const handleClear = async (transaction) => {
+    const ok = await confirm({
+      title: 'Clear transaction?',
+      message: `Remove this ${transaction.type === 'gave' ? 'you gave' : 'you got'} entry (${formatCurrency(transaction.amount, currency)})? This cannot be undone.`,
+      confirmLabel: 'Clear',
+      cancelLabel: 'Cancel',
+      destructive: true,
+    })
+    if (!ok) return
+    deleteTransaction(transaction.id)
+    toast.success('Transaction cleared')
+  }
 
   if (transactions.length === 0) {
     return (
@@ -27,15 +46,25 @@ export function FriendLedger({ transactions }) {
             <p className="text-xs text-slate-500">{t.note || '—'}</p>
             <p className="text-xs text-slate-400">{formatDate(t.date)}</p>
           </div>
-          <span
-            className={cn(
-              'font-semibold',
-              t.type === 'got' ? 'text-income' : 'text-expense',
-            )}
-          >
-            {t.type === 'got' ? '+' : '-'}
-            {formatCurrency(t.amount, currency)}
-          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            <span
+              className={cn(
+                'font-semibold',
+                t.type === 'got' ? 'text-income' : 'text-expense',
+              )}
+            >
+              {t.type === 'got' ? '+' : '-'}
+              {formatCurrency(t.amount, currency)}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleClear(t)}
+              aria-label="Clear transaction"
+            >
+              Clear
+            </Button>
+          </div>
         </li>
       ))}
     </ul>

@@ -88,7 +88,11 @@ export function AddExpenseModal({
         </div>
         <div>
           <Label>Category</Label>
-          <Select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <Select
+            title="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             {categoryNames.map((c) => (
               <option key={c} value={c}>
                 {c}

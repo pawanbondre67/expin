@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/useTheme'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useRecurringStore } from '@/store/recurringStore'
 import { PwaInstallProvider } from '@/context/PwaInstallContext'
+import { ConfirmProvider } from '@/context/ConfirmContext'
 import { PwaPrompts } from '@/components/pwa/PwaPrompts'
 
 function AppBootstrap() {
@@ -36,27 +37,29 @@ function AppBootstrap() {
 export default function App() {
   return (
     <PwaInstallProvider>
-      <BrowserRouter>
-        <AppBootstrap />
-        <PwaPrompts />
-        <PinLock />
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            duration: 2500,
-            className: 'dark:!bg-slate-800 dark:!text-white',
-          }}
-        />
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="expenses" element={<Expenses />} />
-            <Route path="friends" element={<Friends />} />
-            <Route path="friends/:id" element={<FriendDetail />} />
-            <Route path="settings" element={<Settings />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <ConfirmProvider>
+        <BrowserRouter>
+          <AppBootstrap />
+          <PwaPrompts />
+          <PinLock />
+          <Toaster
+            position="top-center"
+            toastOptions={{
+              duration: 2500,
+              className: 'dark:!bg-slate-800 dark:!text-white',
+            }}
+          />
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="expenses" element={<Expenses />} />
+              <Route path="friends" element={<Friends />} />
+              <Route path="friends/:id" element={<FriendDetail />} />
+              <Route path="settings" element={<Settings />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ConfirmProvider>
     </PwaInstallProvider>
   )
 }

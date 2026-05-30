@@ -33,6 +33,14 @@ export function filterByMonth(expenses, monthStr) {
   return expenses.filter((e) => e.date?.startsWith(monthStr))
 }
 
+export function sortExpensesByLatest(expenses) {
+  return [...expenses].sort((a, b) => {
+    const dateCompare = (b.date || '').localeCompare(a.date || '')
+    if (dateCompare !== 0) return dateCompare
+    return (b.createdAt || 0) - (a.createdAt || 0)
+  })
+}
+
 export function getMonthlyTotals(expenses, monthStr) {
   const monthly = filterByMonth(expenses, monthStr)
   const income = sumByType(monthly, 'income')
@@ -67,9 +75,15 @@ export function getCategoryBreakdown(expenses) {
   expenses
     .filter((e) => e.type === 'expense')
     .forEach((e) => {
-      map[e.category] = (map[e.category] || 0) + Number(e.amount)
+      if (!map[e.category]) map[e.category] = { value: 0, count: 0 }
+      map[e.category].value += Number(e.amount)
+      map[e.category].count += 1
     })
-  return Object.entries(map).map(([name, value]) => ({ name, value }))
+  return Object.entries(map).map(([name, { value, count }]) => ({
+    name,
+    value,
+    count,
+  }))
 }
 
 export function getSavingsPercent(income, expense) {
