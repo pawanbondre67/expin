@@ -103,20 +103,25 @@ export const useFriendStore = create(
           .forEach((e) => expenseStore.deleteExpense(e.id))
       },
 
-      addTransaction: (friendId, type, amount, note, date) => {
+      addTransaction: (friendId, type, amount, note, date, options = {}) => {
         const friend = get().friends.find((f) => f.id === friendId)
         if (!friend) return null
 
         const numAmount = Number(amount)
+        const moneyType =
+          options.moneyType ?? (type === 'gave' ? 'expense' : 'none')
         let expenseId = null
 
-        // Only money you give counts as personal expense — not money received from friends
-        if (type === 'gave') {
+        if (moneyType === 'expense' || moneyType === 'income') {
           const expense = useExpenseStore.getState().addExpense({
-            type: 'expense',
+            type: moneyType,
             amount: numAmount,
             category: 'Friend',
-            note: note || `Gave to ${friend.name}`,
+            note:
+              note ||
+              (type === 'gave'
+                ? `Gave to ${friend.name}`
+                : `Got from ${friend.name}`),
             date,
             linkedFriendId: friendId,
           })
@@ -131,6 +136,7 @@ export const useFriendStore = create(
           note: note || '',
           date,
           expenseId,
+          moneyType,
           createdAt: Date.now(),
         }
 
@@ -154,6 +160,63 @@ export const useFriendStore = create(
         }))
       },
 
+      updateTransaction: (id, { amount, note, date, moneyType }) => {
+        const transaction = get().transactions.find((t) => t.id === id)
+        if (!transaction) return null
+
+        const friend = get().friends.find((f) => f.id === transaction.friendId)
+        const numAmount = Number(amount)
+        const expenseStore = useExpenseStore.getState()
+        let expenseId = transaction.expenseId
+        const expenseNote =
+          note ||
+          (transaction.type === 'gave'
+            ? `Gave to ${friend?.name}`
+            : `Got from ${friend?.name}`)
+
+        if (moneyType === 'expense' || moneyType === 'income') {
+          if (expenseId) {
+            expenseStore.updateExpense(expenseId, {
+              type: moneyType,
+              amount: numAmount,
+              note: expenseNote,
+              date,
+              category: 'Friend',
+            })
+          } else {
+            const expense = expenseStore.addExpense({
+              type: moneyType,
+              amount: numAmount,
+              category: 'Friend',
+              note: expenseNote,
+              date,
+              linkedFriendId: transaction.friendId,
+            })
+            expenseId = expense.id
+          }
+        } else if (expenseId) {
+          expenseStore.deleteExpense(expenseId)
+          expenseId = null
+        }
+
+        set((state) => ({
+          transactions: state.transactions.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  amount: numAmount,
+                  note: note || '',
+                  date,
+                  expenseId,
+                  moneyType,
+                }
+              : t,
+          ),
+        }))
+
+        return get().transactions.find((t) => t.id === id)
+      },
+
       settleFriend: (friendId) => {
         const balance = get().getNetBalance(friendId)
         if (balance === 0) return null
@@ -167,6 +230,7 @@ export const useFriendStore = create(
           amount,
           `Settlement with ${friend?.name}`,
           new Date().toISOString().slice(0, 10),
+          { moneyType: type === 'gave' ? 'expense' : 'income' },
         )
       },
 

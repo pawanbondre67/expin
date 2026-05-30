@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/input'
+import { MoneyTrackToggle } from '@/components/friends/MoneyTrackToggle'
 import { useFriendStore } from '@/store/friendStore'
 import { todayISO } from '@/utils/formatters'
 
@@ -11,6 +12,15 @@ export function GaveMoneyModal({ open, onClose, friendId, friendName }) {
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
   const [date, setDate] = useState(todayISO())
+  const [moneyType, setMoneyType] = useState('expense')
+
+  useEffect(() => {
+    if (!open) return
+    setAmount('')
+    setNote('')
+    setDate(todayISO())
+    setMoneyType('expense')
+  }, [open])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -18,10 +28,8 @@ export function GaveMoneyModal({ open, onClose, friendId, friendName }) {
       toast.error('Enter a valid amount')
       return
     }
-    addTransaction(friendId, 'gave', amount, note, date)
+    addTransaction(friendId, 'gave', amount, note, date, { moneyType })
     toast.success(`Recorded payment to ${friendName}`)
-    setAmount('')
-    setNote('')
     onClose()
   }
 
@@ -50,7 +58,8 @@ export function GaveMoneyModal({ open, onClose, friendId, friendName }) {
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
-        <Button type="submit" variant="expense" className="w-full" size="lg">
+        <MoneyTrackToggle value={moneyType} onChange={setMoneyType} />
+        <Button type="submit" variant="expense" className="w-full touch-target" size="lg">
           Save — You Gave
         </Button>
       </form>

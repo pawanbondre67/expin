@@ -74,8 +74,13 @@ export function FriendDetail() {
       balance,
       currency,
       friendTransactions,
+      { forRecipient: true },
     )
-    shareOnWhatsApp(text)
+    if (!friend.phone?.trim()) {
+      toast.error('Add this friend\'s phone number to share directly on WhatsApp')
+      return
+    }
+    shareOnWhatsApp(text, friend.phone)
   }
 
   return (
@@ -133,7 +138,7 @@ export function FriendDetail() {
 
       <div>
         <h3 className="mb-3 font-display text-lg font-semibold">Ledger</h3>
-        <FriendLedger transactions={friendTransactions} />
+        <FriendLedger transactions={friendTransactions} friendName={friend.name} />
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-200 bg-white/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
