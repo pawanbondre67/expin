@@ -1,0 +1,90 @@
+import {
+  eachDayOfInterval,
+  endOfMonth,
+  format,
+  parseISO,
+  startOfMonth,
+} from 'date-fns'
+
+export function sumByType(expenses, type) {
+  return expenses
+    .filter((e) => e.type === type)
+    .reduce((sum, e) => sum + Number(e.amount), 0)
+}
+
+export function getNetBalance(transactions, friendId) {
+  const friendTx = transactions.filter((t) => t.friendId === friendId)
+  const gave = friendTx
+    .filter((t) => t.type === 'gave')
+    .reduce((s, t) => s + Number(t.amount), 0)
+  const got = friendTx
+    .filter((t) => t.type === 'got')
+    .reduce((s, t) => s + Number(t.amount), 0)
+  return got - gave
+}
+
+export function getBalanceLabel(netBalance) {
+  if (netBalance > 0) return { text: 'Owes you', color: 'income' }
+  if (netBalance < 0) return { text: 'You owe', color: 'expense' }
+  return { text: 'Settled up', color: 'muted' }
+}
+
+export function filterByMonth(expenses, monthStr) {
+  return expenses.filter((e) => e.date?.startsWith(monthStr))
+}
+
+export function getMonthlyTotals(expenses, monthStr) {
+  const monthly = filterByMonth(expenses, monthStr)
+  const income = sumByType(monthly, 'income')
+  const expense = sumByType(monthly, 'expense')
+  return { income, expense, balance: income - expense }
+}
+
+export function getDailyTotals(expenses, monthStr) {
+  const monthly = filterByMonth(expenses, monthStr)
+  const days = eachDayOfInterval({
+    start: startOfMonth(parseISO(`${monthStr}-01`)),
+    end: endOfMonth(parseISO(`${monthStr}-01`)),
+  })
+
+  return days.map((day) => {
+    const dateKey = format(day, 'yyyy-MM-dd')
+    const dayExpenses = monthly.filter((e) => e.date === dateKey)
+    const income = sumByType(dayExpenses, 'income')
+    const expense = sumByType(dayExpenses, 'expense')
+    return {
+      date: dateKey,
+      label: format(day, 'd'),
+      income,
+      expense,
+      net: income - expense,
+    }
+  })
+}
+
+export function getCategoryBreakdown(expenses) {
+  const map = {}
+  expenses
+    .filter((e) => e.type === 'expense')
+    .forEach((e) => {
+      map[e.category] = (map[e.category] || 0) + Number(e.amount)
+    })
+  return Object.entries(map).map(([name, value]) => ({ name, value }))
+}
+
+export function getSavingsPercent(income, expense) {
+  if (income <= 0) return 0
+  return Math.max(0, Math.round(((income - expense) / income) * 100))
+}
+
+export function exportToCSV(expenses, currency = '₹') {
+  const headers = ['Date', 'Type', 'Category', 'Amount', 'Note']
+  const rows = expenses.map((e) => [
+    e.date,
+    e.type,
+    e.category,
+    e.amount,
+    `"${(e.note || '').replace(/"/g, '""')}"`,
+  ])
+  return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+}

@@ -1,0 +1,70 @@
+import { Trash2 } from 'lucide-react'
+import toast from 'react-hot-toast'
+import { Button } from '@/components/ui/button'
+import { useExpenseStore } from '@/store/expenseStore'
+import { useSettingsStore } from '@/store/settingsStore'
+import { formatCurrency, formatDate } from '@/utils/formatters'
+import { useCategories } from '@/hooks/useCategories'
+import { cn } from '@/lib/utils'
+
+export function ExpenseList({ expenses }) {
+  const deleteExpense = useExpenseStore((s) => s.deleteExpense)
+  const currency = useSettingsStore((s) => s.currency)
+  const { iconFor } = useCategories()
+
+  const handleDelete = (id) => {
+    deleteExpense(id)
+    toast.success('Transaction removed')
+  }
+
+  if (expenses.length === 0) {
+    return (
+      <p className="rounded-2xl bg-slate-50 py-12 text-center text-sm text-slate-500">
+        No transactions match your filters.
+      </p>
+    )
+  }
+
+  return (
+    <ul className="space-y-2">
+      {expenses.map((e) => (
+        <li
+          key={e.id}
+          className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900/50"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-lg dark:bg-slate-800">
+              {iconFor(e.category)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-medium text-slate-900 dark:text-white">
+                {e.category}
+              </p>
+              <p className="truncate text-sm text-slate-500">{e.note || '—'}</p>
+              <p className="text-xs text-slate-400">{formatDate(e.date)}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <span
+              className={cn(
+                'whitespace-nowrap text-sm font-semibold',
+                e.type === 'income' ? 'text-income' : 'text-expense',
+              )}
+            >
+              {e.type === 'income' ? '+' : '-'}
+              {formatCurrency(e.amount, currency)}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleDelete(e.id)}
+              aria-label="Delete"
+            >
+              <Trash2 className="h-4 w-4 text-slate-400" />
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}

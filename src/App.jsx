@@ -1,0 +1,57 @@
+import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
+import toast from 'react-hot-toast'
+import { Layout } from '@/components/layout/Layout'
+import { PinLock } from '@/components/auth/PinLock'
+import { Dashboard } from '@/pages/Dashboard'
+import { Expenses } from '@/pages/Expenses'
+import { Friends } from '@/pages/Friends'
+import { FriendDetail } from '@/pages/FriendDetail'
+import { Settings } from '@/pages/Settings'
+import { useTheme } from '@/hooks/useTheme'
+import { useSettingsStore } from '@/store/settingsStore'
+import { useRecurringStore } from '@/store/recurringStore'
+
+function AppBootstrap() {
+  useTheme()
+
+  useEffect(() => {
+    const { pinEnabled, pinHash } = useSettingsStore.getState()
+    if (pinEnabled && pinHash) {
+      useSettingsStore.setState({ isUnlocked: false })
+    }
+
+    const created = useRecurringStore.getState().processDueItems()
+    if (created > 0) {
+      toast.success(`Added ${created} recurring transaction(s)`)
+    }
+  }, [])
+
+  return null
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppBootstrap />
+      <PinLock />
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 2500,
+          className: 'dark:!bg-slate-800 dark:!text-white',
+        }}
+      />
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="expenses" element={<Expenses />} />
+          <Route path="friends" element={<Friends />} />
+          <Route path="friends/:id" element={<FriendDetail />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  )
+}

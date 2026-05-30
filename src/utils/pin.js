@@ -1,0 +1,12 @@
+export async function hashPin(pin) {
+  const data = new TextEncoder().encode(`${pin}:expin-local`)
+  const buf = await crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+export async function verifyPin(pin, storedHash) {
+  if (!storedHash) return false
+  return (await hashPin(pin)) === storedHash
+}
