@@ -1,32 +1,52 @@
 import { formatCurrency } from './formatters'
 
-export function buildUpiPayUrl({ vpa, payeeName, amount, note }) {
-  const id = vpa?.trim()
-  if (!id) return null
-
-  const params = new URLSearchParams({
-    pa: id,
-    pn: (payeeName || 'Payee').slice(0, 50),
-    cu: 'INR',
-  })
-
-  if (amount > 0) params.set('am', Number(amount).toFixed(2))
-  if (note) params.set('tn', note.slice(0, 80))
-
-  return `upi://pay?${params.toString()}`
+function extractMobileFromVpa(vpa) {
+  const match = vpa?.trim().match(/^(\d{10})@/i)
+  return match ? match[1] : null
 }
 
-/** Lines to append in WhatsApp when requesting payment. */
+/** Polite payment request text for WhatsApp (no UPI deep links). */
 export function buildUpiShareBlock({ vpa, payeeName, amount, currency, note }) {
   const id = vpa?.trim()
   if (!id) return ''
 
-  const payUrl = buildUpiPayUrl({ vpa: id, payeeName, amount, note })
-  let block = '\n*Pay via UPI*\n'
-  block += `UPI ID: ${id}\n`
-  if (amount > 0) {
-    block += `Amount: ${formatCurrency(amount, currency)}\n`
+  const mobile = extractMobileFromVpa(id)
+  const numAmount = Number(amount)
+  const name = (payeeName || '').trim()
+
+  let block = '\n*When you get a chance, please pay via UPI*\n'
+  if (name) {
+    block += `To: ${name}\n`
   }
-  if (payUrl) block += `Pay link: ${payUrl}\n`
+  if (numAmount > 0) {
+    block += `Amount: *${formatCurrency(numAmount, currency)}*\n`
+  }
+  block += `UPI ID: *${id}*\n`
+  if (mobile) {
+    block += `Or mobile: *${mobile}*\n`
+  }
+  if (note) {
+    block += `Note (optional): ${note}\n`
+  }
+  block +=
+    '\nOpen Paytm / PhonePe / Google Pay → Pay to UPI ID or Mobile, enter the details above, and send. Thank you!\n'
+
   return block
+}
+
+/** Plain text for clipboard. */
+export function buildUpiCopyText({ vpa, payeeName, amount, currency, note }) {
+  const id = vpa?.trim()
+  if (!id) return ''
+
+  const mobile = extractMobileFromVpa(id)
+  const lines = ['Please pay via UPI:']
+  if (Number(amount) > 0) {
+    lines.push(`Amount: ${formatCurrency(amount, currency)}`)
+  }
+  if (payeeName?.trim()) lines.push(`To: ${payeeName.trim()}`)
+  lines.push(`UPI ID: ${id}`)
+  if (mobile) lines.push(`Mobile: ${mobile}`)
+  if (note) lines.push(`Note: ${note}`)
+  return lines.join('\n')
 }

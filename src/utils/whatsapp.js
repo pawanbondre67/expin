@@ -59,7 +59,7 @@ export function buildLedgerShareText(
       payeeName,
       amount: Math.abs(balance),
       currency,
-      note: `Expin — ${friend.name}`,
+      note: `Expin ${friend.name}`,
     })
   }
 
