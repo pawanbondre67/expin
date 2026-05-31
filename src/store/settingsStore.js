@@ -17,6 +17,9 @@ export const useSettingsStore = create(
       receiptApiKey: '',
       upiId: '',
       budgetAlertDismissedMonth: '',
+      googleAccountEmail: '',
+      lastDriveBackupAt: null,
+      driveSyncFileId: null,
 
       setCurrency: (currency) => set({ currency }),
       setUserName: (userName) => set({ userName }),
@@ -29,6 +32,11 @@ export const useSettingsStore = create(
       setSavingsGoalTarget: (savingsGoalTarget) => set({ savingsGoalTarget }),
       setReceiptApiKey: (receiptApiKey) => set({ receiptApiKey }),
       dismissBudgetAlert: (month) => set({ budgetAlertDismissedMonth: month }),
+      setGoogleAccountEmail: (googleAccountEmail) => set({ googleAccountEmail }),
+      setLastDriveBackup: (at) => set({ lastDriveBackupAt: at }),
+      setDriveSyncFileId: (driveSyncFileId) => set({ driveSyncFileId }),
+      clearGoogleDriveMeta: () =>
+        set({ googleAccountEmail: '', lastDriveBackupAt: null, driveSyncFileId: null }),
 
       addCustomCategory: (name, emoji) => {
         const trimmed = name.trim()

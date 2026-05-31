@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Moon, Sun, Lock, Target, Key } from 'lucide-react'
-import { InstallAppCard } from '@/components/pwa/InstallAppCard'
+import { Lock, Target, Key } from 'lucide-react'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -10,13 +9,15 @@ import { useExpenseStore } from '@/store/expenseStore'
 import { useFriendStore } from '@/store/friendStore'
 import { useRecurringStore } from '@/store/recurringStore'
 import { hashPin, verifyPin } from '@/utils/pin'
+import { buildBackupPayload } from '@/utils/backup'
+import { applyBackupPayload } from '@/utils/importBackup'
+import { GoogleDriveBackupCard } from '@/components/settings/GoogleDriveBackupCard'
 
 export function Settings() {
   const {
     currency,
     userName,
     monthlyBudget,
-    theme,
     pinEnabled,
     savingsGoalTarget,
     receiptApiKey,
@@ -25,7 +26,6 @@ export function Settings() {
     setUserName,
     setUpiId,
     setMonthlyBudget,
-    setTheme,
     setPinHash,
     setPinEnabled,
     setSavingsGoalTarget,
@@ -76,15 +76,13 @@ export function Settings() {
   }
 
   const handleExport = () => {
-    const { isUnlocked, ...settings } = useSettingsStore.getState()
-    const data = {
+    const data = buildBackupPayload({
       expenses,
       friends,
       transactions,
       recurring: useRecurringStore.getState().items,
-      settings,
-      exportedAt: new Date().toISOString(),
-    }
+      settings: useSettingsStore.getState(),
+    })
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: 'application/json',
     })
@@ -107,23 +105,9 @@ export function Settings() {
       try {
         const text = await file.text()
         const data = JSON.parse(text)
-        if (data.expenses) useExpenseStore.getState().importExpenses(data.expenses)
-        if (data.friends && data.transactions) {
-          useFriendStore.getState().importData(data.friends, data.transactions)
-        }
-        if (data.recurring) {
-          useRecurringStore.setState({ items: data.recurring })
-        }
-        if (data.settings) {
-          const s = data.settings
-          if (s.currency) setCurrency(s.currency)
-          if (s.userName) setUserName(s.userName)
-          if (s.monthlyBudget != null) setMonthlyBudget(s.monthlyBudget)
-          if (s.theme) setTheme(s.theme)
-          if (s.savingsGoalTarget != null) setSavingsGoalTarget(s.savingsGoalTarget)
-          if (s.receiptApiKey) setReceiptApiKey(s.receiptApiKey)
-          if (s.upiId != null) setUpiId(s.upiId)
-          if (s.pinHash) setPinHash(s.pinHash)
+        if (!applyBackupPayload(data)) {
+          toast.error('Invalid backup file')
+          return
         }
         toast.success('Data imported')
       } catch {
@@ -204,29 +188,6 @@ export function Settings() {
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-base">
-            {theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            Appearance
-          </CardTitle>
-        </CardHeader>
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant={theme === 'light' ? 'default' : 'outline'}
-            onClick={() => setTheme('light')}
-          >
-            Light
-          </Button>
-          <Button
-            variant={theme === 'dark' ? 'default' : 'outline'}
-            onClick={() => setTheme('dark')}
-          >
-            Dark
-          </Button>
-        </div>
-      </Card>
-
-      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Lock className="h-4 w-4" /> PIN lock
@@ -261,10 +222,7 @@ export function Settings() {
         )}
       </Card>
 
-
-      <InstallAppCard />
-
-      <Card>
+      {/* <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Key className="h-4 w-4" /> Receipt scanner API
@@ -279,12 +237,17 @@ export function Settings() {
           value={receiptApiKey}
           onChange={(e) => setReceiptApiKey(e.target.value)}
         />
-      </Card>
+      </Card> */}
+
+      <GoogleDriveBackupCard />
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Data</CardTitle>
+          <CardTitle className="text-base">Data (this device)</CardTitle>
         </CardHeader>
+        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+          Export / import a JSON file on this phone or computer.
+        </p>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={handleExport}>
             Export
