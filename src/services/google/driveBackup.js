@@ -5,8 +5,17 @@ import {
   DRIVE_UPLOAD_API,
   SYNC_FILE_NAME,
 } from './config'
+import { DriveError } from '@/utils/driveErrors'
 
 const FOLDER_KEY = 'expin-drive-folder-id'
+
+function throwDriveApiError(res, errBody = {}) {
+  const message = errBody.error?.message || `Google Drive error (${res.status})`
+  throw new DriveError(message, {
+    code: res.status === 401 || res.status === 403 ? 'auth' : 'api',
+    status: res.status,
+  })
+}
 
 async function driveJson(path, accessToken, options = {}) {
   const res = await fetch(`${DRIVE_API}${path}`, {
@@ -18,7 +27,7 @@ async function driveJson(path, accessToken, options = {}) {
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.error?.message || `Google Drive error (${res.status})`)
+    throwDriveApiError(res, err)
   }
   if (res.status === 204) return null
   return res.json()
@@ -97,7 +106,7 @@ async function createSyncFile(accessToken, folderId, jsonText) {
   )
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.error?.message || 'Sync upload failed')
+    throwDriveApiError(res, err)
   }
   return res.json()
 }
@@ -116,7 +125,7 @@ async function updateSyncFile(accessToken, fileId, jsonText) {
   )
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.error?.message || 'Sync update failed')
+    throwDriveApiError(res, err)
   }
   return res.json()
 }
@@ -129,7 +138,8 @@ export async function syncBackupToDrive(accessToken, jsonText, knownFileId) {
   if (fileId) {
     try {
       return await updateSyncFile(accessToken, fileId, jsonText)
-    } catch {
+    } catch (e) {
+      if (e instanceof DriveError && e.code === 'auth') throw e
       fileId = null
     }
   }
@@ -204,7 +214,7 @@ export async function downloadBackup(accessToken, fileId) {
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.error?.message || 'Download failed')
+    throwDriveApiError(res, err)
   }
   return res.text()
 }

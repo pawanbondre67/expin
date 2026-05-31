@@ -1,4 +1,8 @@
 import { DRIVE_FILE_SCOPE, getGoogleClientId } from './config'
+import {
+  DRIVE_SIGN_IN_CANCELLED_MESSAGE,
+  DriveError,
+} from '@/utils/driveErrors'
 
 const USERINFO_EMAIL_SCOPE = 'https://www.googleapis.com/auth/userinfo.email'
 const OAUTH_SCOPES = `${DRIVE_FILE_SCOPE} ${USERINFO_EMAIL_SCOPE}`
@@ -50,6 +54,11 @@ function writeStoredToken(accessToken, expiresAt) {
   )
 }
 
+/** Drop cached token so the next request prompts a fresh sign-in. */
+export function invalidateGoogleSession() {
+  sessionStorage.removeItem(TOKEN_KEY)
+}
+
 function formatGoogleAuthError(response) {
   if (response.error === 'access_denied') {
     return (
@@ -57,7 +66,22 @@ function formatGoogleAuthError(response) {
       'Google Cloud → OAuth consent screen → Test users (see README).'
     )
   }
-  return response.error_description || response.error || 'Sign in failed'
+  if (
+    response.error === 'popup_closed' ||
+    response.error === 'popup_closed_by_user'
+  ) {
+    return DRIVE_SIGN_IN_CANCELLED_MESSAGE
+  }
+  const raw = response.error_description || response.error || ''
+  const lower = String(raw).toLowerCase()
+  if (
+    lower.includes('invalid_grant') ||
+    lower.includes('expired') ||
+    lower.includes('revoked')
+  ) {
+    return 'Your Google sign-in expired. Please sign in again.'
+  }
+  return raw || 'Sign in failed'
 }
 
 function requestToken(prompt) {
@@ -90,6 +114,10 @@ export async function fetchGoogleUserProfile(accessToken) {
   const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
+  if (res.status === 401 || res.status === 403) {
+    invalidateGoogleSession()
+    return null
+  }
   if (!res.ok) return null
   const data = await res.json()
   return { email: data.email || null, sub: data.sub || null }
@@ -124,18 +152,35 @@ export async function signInGoogle() {
 }
 
 /** Get a valid access token (silent refresh when possible). */
-export async function getGoogleAccessToken() {
+export async function getGoogleAccessToken({ forceConsent = false } = {}) {
   const stored = readStoredToken()
-  if (stored?.accessToken && stored.expiresAt > Date.now() + 60_000) {
+  const stillValid =
+    stored?.accessToken && stored.expiresAt > Date.now() + 60_000
+
+  if (!forceConsent && stillValid) {
     return stored.accessToken
   }
+
   await loadGsiScript()
-  return requestToken(stored ? '' : 'consent')
+
+  try {
+    const prompt = forceConsent || !stored ? 'consent' : ''
+    return await requestToken(prompt)
+  } catch (e) {
+    invalidateGoogleSession()
+    const message = e instanceof Error ? e.message : 'Sign in failed'
+    if (message === DRIVE_SIGN_IN_CANCELLED_MESSAGE) {
+      throw new DriveError(message, { code: 'cancelled' })
+    }
+    throw new DriveError(message, { code: 'auth', cause: e })
+  }
 }
 
 export function hasGoogleSession() {
   const stored = readStoredToken()
-  return Boolean(stored?.accessToken && stored.expiresAt > Date.now())
+  return Boolean(
+    stored?.accessToken && stored.expiresAt > Date.now() + 60_000,
+  )
 }
 
 export function getGoogleAccountEmail() {
@@ -147,7 +192,7 @@ export function signOutGoogle() {
   if (stored?.accessToken && window.google?.accounts?.oauth2?.revoke) {
     window.google.accounts.oauth2.revoke(stored.accessToken, () => {})
   }
-  sessionStorage.removeItem(TOKEN_KEY)
+  invalidateGoogleSession()
   sessionStorage.removeItem(EMAIL_KEY)
   sessionStorage.removeItem(SUB_KEY)
   sessionStorage.removeItem(FOLDER_KEY)

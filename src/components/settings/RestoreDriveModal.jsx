@@ -4,11 +4,19 @@ import toast from 'react-hot-toast'
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { listBackups, downloadBackup } from '@/services/google/driveBackup'
-import { getGoogleAccessToken, getGoogleUserSub } from '@/services/google/driveAuth'
 import { applyBackupPayload } from '@/utils/importBackup'
-import { validateBackupPayload } from '@/utils/backup'
+import {
+  formatBackupCountsSummary,
+  getBackupCounts,
+  validateBackupPayload,
+} from '@/utils/backup'
 import { parseDriveBackupFile } from '@/utils/backupCrypto'
 import { useConfirm } from '@/context/ConfirmContext'
+import {
+  isDriveSignInCancelled,
+  runWithGoogleDrive,
+} from '@/utils/googleDriveSession'
+import { toFriendlyDriveError } from '@/utils/driveErrors'
 
 export function RestoreDriveModal({ open, onClose, onRestored }) {
   const confirm = useConfirm()
@@ -23,11 +31,16 @@ export function RestoreDriveModal({ open, onClose, onRestored }) {
     setFiles([])
     ;(async () => {
       try {
-        const token = await getGoogleAccessToken()
-        const list = await listBackups(token)
+        const list = await runWithGoogleDrive(({ token }) => listBackups(token))
         if (!cancelled) setFiles(list)
       } catch (e) {
-        if (!cancelled) toast.error(e.message || 'Could not load backups')
+        if (!cancelled) {
+          if (isDriveSignInCancelled(e)) {
+            toast('Sign-in cancelled')
+          } else {
+            toast.error(toFriendlyDriveError(e), { duration: 5000 })
+          }
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -38,9 +51,32 @@ export function RestoreDriveModal({ open, onClose, onRestored }) {
   }, [open])
 
   const handleRestore = async (file) => {
+    setRestoringId(file.id)
+    let data
+    try {
+      data = await runWithGoogleDrive(async ({ token, sub }) => {
+        const text = await downloadBackup(token, file.id)
+        const parsed = await parseDriveBackupFile(text, sub)
+        if (!validateBackupPayload(parsed)) {
+          throw new Error('Invalid backup file')
+        }
+        return parsed
+      })
+    } catch (e) {
+      if (isDriveSignInCancelled(e)) {
+        toast('Sign-in cancelled')
+      } else {
+        toast.error(toFriendlyDriveError(e), { duration: 5000 })
+      }
+      return
+    } finally {
+      setRestoringId(null)
+    }
+
+    const summary = formatBackupCountsSummary(getBackupCounts(data))
     const ok = await confirm({
       title: 'Restore from Drive?',
-      message: `Replace all data on this device with "${file.name}"? This cannot be undone.`,
+      message: `Replace all data on this device with "${file.name}" (${summary})? This cannot be undone.`,
       confirmLabel: 'Restore',
       cancelLabel: 'Cancel',
       destructive: true,
@@ -49,20 +85,12 @@ export function RestoreDriveModal({ open, onClose, onRestored }) {
 
     setRestoringId(file.id)
     try {
-      const token = await getGoogleAccessToken()
-      const sub = await getGoogleUserSub(token)
-      const text = await downloadBackup(token, file.id)
-      const data = await parseDriveBackupFile(text, sub)
-      if (!validateBackupPayload(data)) {
-        toast.error('Invalid backup file')
-        return
-      }
       applyBackupPayload(data)
       toast.success('Restored from Google Drive')
       onRestored?.()
       onClose()
     } catch (e) {
-      toast.error(e.message || 'Restore failed')
+      toast.error(toFriendlyDriveError(e), { duration: 5000 })
     } finally {
       setRestoringId(null)
     }

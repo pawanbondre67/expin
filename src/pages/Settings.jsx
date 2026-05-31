@@ -11,11 +11,13 @@ import { useRecurringStore } from '@/store/recurringStore'
 import { hashPin, verifyPin } from '@/utils/pin'
 import { buildBackupPayload } from '@/utils/backup'
 import { applyBackupPayload } from '@/utils/importBackup'
+import { useConfirm } from '@/context/ConfirmContext'
 import { GoogleDriveBackupCard } from '@/components/settings/GoogleDriveBackupCard'
 import { CustomCategoriesCard } from '@/components/categories/CustomCategoriesCard'
 import { APP_NAME, APP_VERSION, formatAppVersion } from '@/utils/appVersion'
 
 export function Settings() {
+  const confirm = useConfirm()
   const {
     currency,
     userName,
@@ -24,6 +26,7 @@ export function Settings() {
     savingsGoalTarget,
     receiptApiKey,
     upiId,
+    lastDriveBackupAt,
     setCurrency,
     setUserName,
     setUpiId,
@@ -119,8 +122,20 @@ export function Settings() {
     input.click()
   }
 
-  const handleClear = () => {
-    if (!window.confirm('Delete all data? This cannot be undone.')) return
+  const handleClear = async () => {
+    const driveWarning = lastDriveBackupAt
+      ? ' Your Google Drive backup still has the previous data until you sync again. Do not tap Sync to Drive after clearing unless you want to wipe the cloud copy too.'
+      : ''
+
+    const ok = await confirm({
+      title: 'Delete all data?',
+      message: `Remove all expenses, people, and recurring items on this device? This cannot be undone.${driveWarning}`,
+      confirmLabel: 'Delete all',
+      cancelLabel: 'Cancel',
+      destructive: true,
+    })
+    if (!ok) return
+
     clearExpenses()
     clearFriends()
     clearRecurring()
