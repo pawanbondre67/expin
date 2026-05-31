@@ -15,10 +15,12 @@ export const useSettingsStore = create(
       customCategories: [],
       savingsGoalTarget: 0,
       receiptApiKey: '',
+      upiId: '',
       budgetAlertDismissedMonth: '',
 
       setCurrency: (currency) => set({ currency }),
       setUserName: (userName) => set({ userName }),
+      setUpiId: (upiId) => set({ upiId: upiId.trim() }),
       setMonthlyBudget: (monthlyBudget) => set({ monthlyBudget }),
       setTheme: (theme) => set({ theme }),
       setPinHash: (pinHash) => set({ pinHash, pinEnabled: !!pinHash }),

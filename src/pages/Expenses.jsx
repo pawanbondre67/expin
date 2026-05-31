@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Plus, Download, Camera } from 'lucide-react'
-import { Cell, Pie, PieChart, Tooltip } from 'recharts'
+import { Cell, Pie, PieChart } from 'recharts'
 import { ChartContainer } from '@/components/ui/chart-container'
 import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/button'
@@ -10,10 +10,33 @@ import { ReceiptScannerModal } from '@/components/expenses/ReceiptScannerModal'
 import { RecurringSection } from '@/components/expenses/RecurringSection'
 import { ExpenseFilters } from '@/components/expenses/ExpenseFilters'
 import { ExpenseList } from '@/components/expenses/ExpenseList'
+import { AddCustomCategoryModal } from '@/components/categories/AddCustomCategoryModal'
 import { useExpenses } from '@/hooks/useExpenses'
+import { useSettingsStore } from '@/store/settingsStore'
+import { formatCurrency } from '@/utils/formatters'
 import { exportToCSV } from '@/utils/calculations'
 
 const COLORS = ['#6366F1', '#10B981', '#F43F5E', '#F59E0B', '#8B5CF6', '#64748B']
+
+function renderSlicePercent({ cx, cy, midAngle, innerRadius, outerRadius, percent }) {
+  if (percent < 0.06) return null
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.55
+  const x = cx + radius * Math.cos((-midAngle * Math.PI) / 180)
+  const y = cy + radius * Math.sin((-midAngle * Math.PI) / 180)
+  return (
+    <text
+      x={x}
+      y={y}
+      fill="#fff"
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontSize={11}
+      fontWeight={600}
+    >
+      {`${Math.round(percent * 100)}%`}
+    </text>
+  )
+}
 
 export function Expenses() {
   const [filters, setFilters] = useState({
@@ -25,6 +48,8 @@ export function Expenses() {
   const [scanOpen, setScanOpen] = useState(false)
   const [modalType, setModalType] = useState('expense')
   const [prefill, setPrefill] = useState(null)
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false)
+  const currency = useSettingsStore((s) => s.currency)
   const { expenses, categoryBreakdown } = useExpenses(filters)
 
   const openModal = (type, data = null) => {
@@ -73,32 +98,77 @@ export function Expenses() {
       <RecurringSection />
       <ExpenseList expenses={expenses} />
 
-      {categoryBreakdown.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">By category</CardTitle>
-          </CardHeader>
-          <ChartContainer height={200}>
-            <PieChart>
-              <Pie
-                data={categoryBreakdown}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                innerRadius={45}
-                outerRadius={70}
-                paddingAngle={2}
-              >
-                {categoryBreakdown.map((_, i) => (
-                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ChartContainer>
-        </Card>
-      )}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle className="text-base">By category</CardTitle>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setCategoryModalOpen(true)}
+          >
+            <Plus className="h-4 w-4" /> Add category
+          </Button>
+        </CardHeader>
+        {categoryBreakdown.length > 0 ? (
+          <>
+            <ChartContainer height={200}>
+              <PieChart>
+                <Pie
+                  data={categoryBreakdown}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={45}
+                  outerRadius={70}
+                  paddingAngle={2}
+                  stroke="none"
+                  activeShape={false}
+                  label={renderSlicePercent}
+                  labelLine={false}
+                >
+                  {categoryBreakdown.map((_, i) => (
+                    <Cell key={i} fill={COLORS[i % COLORS.length]} stroke="none" />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ChartContainer>
+            <ul className="mt-3 space-y-2">
+              {categoryBreakdown.map((item, i) => (
+                <li
+                  key={item.name}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: COLORS[i % COLORS.length] }}
+                    />
+                    <span className="truncate font-medium text-slate-900 dark:text-white">
+                      {item.name}
+                    </span>
+                    <span className="shrink-0 text-slate-400">
+                      {item.count} {item.count === 1 ? 'txn' : 'txns'}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-semibold text-slate-700 dark:text-slate-200">
+                    {formatCurrency(item.value, currency)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-sm text-slate-500">
+            No category data yet. Add expenses or create a custom category.
+          </p>
+        )}
+      </Card>
+
+      <AddCustomCategoryModal
+        open={categoryModalOpen}
+        onClose={() => setCategoryModalOpen(false)}
+      />
 
       <AddExpenseModal
         open={modalOpen}

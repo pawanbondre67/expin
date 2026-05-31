@@ -12,15 +12,33 @@ export function sumByType(expenses, type) {
     .reduce((sum, e) => sum + Number(e.amount), 0)
 }
 
+/** Income, gross expenses, recoveries (repayments), and net figures for a list. */
+export function getMoneyTotals(expenses) {
+  const income = sumByType(expenses, 'income')
+  const expenseGross = sumByType(expenses, 'expense')
+  const recovery = sumByType(expenses, 'recovery')
+  const expense = expenseGross - recovery
+  return {
+    income,
+    expenseGross,
+    recovery,
+    expense,
+    balance: income - expense,
+  }
+}
+
 export function getNetBalance(transactions, friendId) {
-  const friendTx = transactions.filter((t) => t.friendId === friendId)
+  const friendTx = transactions.filter(
+    (t) => t.friendId === friendId && t.moneyType !== 'gift',
+  )
   const gave = friendTx
     .filter((t) => t.type === 'gave')
     .reduce((s, t) => s + Number(t.amount), 0)
   const got = friendTx
     .filter((t) => t.type === 'got')
     .reduce((s, t) => s + Number(t.amount), 0)
-  return got - gave
+  // Positive = you gave more than you got back → friend owes you
+  return gave - got
 }
 
 export function getBalanceLabel(netBalance) {
@@ -33,11 +51,17 @@ export function filterByMonth(expenses, monthStr) {
   return expenses.filter((e) => e.date?.startsWith(monthStr))
 }
 
+export function sortExpensesByLatest(expenses) {
+  return [...expenses].sort((a, b) => {
+    const dateCompare = (b.date || '').localeCompare(a.date || '')
+    if (dateCompare !== 0) return dateCompare
+    return (b.createdAt || 0) - (a.createdAt || 0)
+  })
+}
+
 export function getMonthlyTotals(expenses, monthStr) {
   const monthly = filterByMonth(expenses, monthStr)
-  const income = sumByType(monthly, 'income')
-  const expense = sumByType(monthly, 'expense')
-  return { income, expense, balance: income - expense }
+  return getMoneyTotals(monthly)
 }
 
 export function getDailyTotals(expenses, monthStr) {
@@ -50,14 +74,13 @@ export function getDailyTotals(expenses, monthStr) {
   return days.map((day) => {
     const dateKey = format(day, 'yyyy-MM-dd')
     const dayExpenses = monthly.filter((e) => e.date === dateKey)
-    const income = sumByType(dayExpenses, 'income')
-    const expense = sumByType(dayExpenses, 'expense')
+    const { income, expense, balance } = getMoneyTotals(dayExpenses)
     return {
       date: dateKey,
       label: format(day, 'd'),
       income,
       expense,
-      net: income - expense,
+      net: balance,
     }
   })
 }
@@ -67,9 +90,15 @@ export function getCategoryBreakdown(expenses) {
   expenses
     .filter((e) => e.type === 'expense')
     .forEach((e) => {
-      map[e.category] = (map[e.category] || 0) + Number(e.amount)
+      if (!map[e.category]) map[e.category] = { value: 0, count: 0 }
+      map[e.category].value += Number(e.amount)
+      map[e.category].count += 1
     })
-  return Object.entries(map).map(([name, value]) => ({ name, value }))
+  return Object.entries(map).map(([name, { value, count }]) => ({
+    name,
+    value,
+    count,
+  }))
 }
 
 export function getSavingsPercent(income, expense) {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { getNetBalance } from '@/utils/calculations'
+import { filterRecoverableTransactions } from '@/utils/friendMoney'
 import { useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { ArrowLeft, CheckCircle, Share2 } from 'lucide-react'
@@ -10,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { FriendLedger } from '@/components/friends/FriendLedger'
 import { GaveMoneyModal } from '@/components/friends/GaveMoneyModal'
 import { GotMoneyModal } from '@/components/friends/GotMoneyModal'
+import { useConfirm } from '@/context/ConfirmContext'
 import { useFriendStore } from '@/store/friendStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency } from '@/utils/formatters'
@@ -19,6 +21,7 @@ import { cn } from '@/lib/utils'
 export function FriendDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const confirm = useConfirm()
   const friend = useFriendStore((s) => s.friends.find((f) => f.id === id))
   const transactions = useFriendStore((s) => s.transactions)
   const balance = useMemo(
@@ -34,6 +37,8 @@ export function FriendDetail() {
   )
   const settleFriend = useFriendStore((s) => s.settleFriend)
   const currency = useSettingsStore((s) => s.currency)
+  const upiId = useSettingsStore((s) => s.upiId)
+  const userName = useSettingsStore((s) => s.userName)
   const [gaveOpen, setGaveOpen] = useState(false)
   const [gotOpen, setGotOpen] = useState(false)
 
@@ -50,23 +55,39 @@ export function FriendDetail() {
 
   const label = getBalanceLabel(balance)
 
-  const handleSettle = () => {
+  const handleSettle = async () => {
     if (balance === 0) {
       toast('Already settled up')
       return
     }
+    const ok = await confirm({
+      title: 'Settle up?',
+      message: `Record a settlement of ${formatCurrency(Math.abs(balance), currency)} with ${friend.name}? This will clear the current balance.`,
+      confirmLabel: 'Settle up',
+      cancelLabel: 'Cancel',
+    })
+    if (!ok) return
     settleFriend(id)
     toast.success('Ledger settled')
   }
 
   const handleWhatsApp = () => {
+    if (balance === 0) {
+      toast('Nothing recoverable to request — balance is settled (gifts are not included).')
+      return
+    }
     const text = buildLedgerShareText(
       friend,
       balance,
       currency,
-      friendTransactions,
+      filterRecoverableTransactions(friendTransactions),
+      { forRecipient: true, upiId, payeeName: userName },
     )
-    shareOnWhatsApp(text)
+    if (!friend.phone?.trim()) {
+      toast.error('Add this friend\'s phone number to share directly on WhatsApp')
+      return
+    }
+    shareOnWhatsApp(text, friend.phone)
   }
 
   return (
@@ -124,7 +145,7 @@ export function FriendDetail() {
 
       <div>
         <h3 className="mb-3 font-display text-lg font-semibold">Ledger</h3>
-        <FriendLedger transactions={friendTransactions} />
+        <FriendLedger transactions={friendTransactions} friendName={friend.name} />
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-200 bg-white/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">

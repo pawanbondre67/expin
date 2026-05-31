@@ -12,14 +12,17 @@ export function AddExpenseModal({
   onClose,
   defaultType = 'expense',
   initialValues = null,
+  editId = null,
 }) {
   const addExpense = useExpenseStore((s) => s.addExpense)
+  const updateExpense = useExpenseStore((s) => s.updateExpense)
   const { categoryNames } = useCategories()
   const [type, setType] = useState(defaultType)
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState('Food')
   const [note, setNote] = useState('')
   const [date, setDate] = useState(todayISO())
+  const isEdit = Boolean(editId)
 
   useEffect(() => {
     if (!open) return
@@ -38,41 +41,64 @@ export function AddExpenseModal({
     setType(defaultType)
   }
 
+  const isRecoveryEdit = isEdit && initialValues?.type === 'recovery'
+
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!amount || Number(amount) <= 0) {
       toast.error('Enter a valid amount')
       return
     }
-    addExpense({ type, amount, category, note, date })
-    toast.success(type === 'income' ? 'Income added' : 'Expense added')
-    reset()
+    const payload = {
+      type: isRecoveryEdit ? 'recovery' : type,
+      amount,
+      category,
+      note,
+      date,
+    }
+    if (isEdit) {
+      updateExpense(editId, payload)
+      toast.success('Transaction updated')
+    } else {
+      addExpense(payload)
+      toast.success(type === 'income' ? 'Income added' : 'Expense added')
+      reset()
+    }
     onClose()
   }
 
+  const title = isEdit
+    ? 'Edit transaction'
+    : type === 'income'
+      ? 'Add Income'
+      : 'Add Expense'
+
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={type === 'income' ? 'Add Income' : 'Add Expense'}
-    >
+    <Dialog open={open} onClose={onClose} title={title}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant={type === 'expense' ? 'expense' : 'outline'}
-            onClick={() => setType('expense')}
-          >
-            Expense
-          </Button>
-          <Button
-            type="button"
-            variant={type === 'income' ? 'income' : 'outline'}
-            onClick={() => setType('income')}
-          >
-            Income
-          </Button>
-        </div>
+        {isRecoveryEdit ? (
+          <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            Friend repayment — reduces monthly expenses. Change type from the friend
+            ledger.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant={type === 'expense' ? 'expense' : 'outline'}
+              onClick={() => setType('expense')}
+            >
+              Expense
+            </Button>
+            <Button
+              type="button"
+              variant={type === 'income' ? 'income' : 'outline'}
+              onClick={() => setType('income')}
+            >
+              Income
+            </Button>
+          </div>
+        )}
         <div>
           <Label>Amount</Label>
           <Input
@@ -88,7 +114,11 @@ export function AddExpenseModal({
         </div>
         <div>
           <Label>Category</Label>
-          <Select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <Select
+            title="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             {categoryNames.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -109,7 +139,7 @@ export function AddExpenseModal({
           />
         </div>
         <Button type="submit" className="w-full touch-target" size="lg">
-          Save
+          {isEdit ? 'Update' : 'Save'}
         </Button>
       </form>
     </Dialog>

@@ -5,6 +5,7 @@ import {
   getCategoryBreakdown,
   getDailyTotals,
   getMonthlyTotals,
+  sortExpensesByLatest,
 } from '@/utils/calculations'
 
 export function useExpenses(filters = {}) {
@@ -33,7 +34,7 @@ export function useExpenses(filters = {}) {
     if (filters.dateTo) {
       list = list.filter((e) => e.date <= filters.dateTo)
     }
-    return list.sort((a, b) => b.createdAt - a.createdAt)
+    return sortExpensesByLatest(list)
   }, [expenses, filters])
 
   const monthlyTotals = useMemo(

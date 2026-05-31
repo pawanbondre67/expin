@@ -5,7 +5,7 @@ import {
   startOfWeek,
   subWeeks,
 } from 'date-fns'
-import { sumByType } from './calculations'
+import { getMoneyTotals } from './calculations'
 
 export function getWeeklyReport(expenses, weekOffset = 0) {
   const ref = subWeeks(new Date(), weekOffset)
@@ -18,14 +18,13 @@ export function getWeeklyReport(expenses, weekOffset = 0) {
     (e) => e.date >= startKey && e.date <= endKey,
   )
 
-  const income = sumByType(weekExpenses, 'income')
-  const expense = sumByType(weekExpenses, 'expense')
+  const { income, expense, balance } = getMoneyTotals(weekExpenses)
 
   return {
     label: `${format(start, 'd MMM')} – ${format(end, 'd MMM')}`,
     income,
     expense,
-    net: income - expense,
+    net: balance,
     count: weekExpenses.length,
     isCurrentWeek: weekOffset === 0,
   }

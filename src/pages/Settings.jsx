@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Moon, Sun, Lock, Target, Tag, Key } from 'lucide-react'
+import { Moon, Sun, Lock, Target, Key } from 'lucide-react'
+import { InstallAppCard } from '@/components/pwa/InstallAppCard'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -17,19 +18,18 @@ export function Settings() {
     monthlyBudget,
     theme,
     pinEnabled,
-    customCategories,
     savingsGoalTarget,
     receiptApiKey,
+    upiId,
     setCurrency,
     setUserName,
+    setUpiId,
     setMonthlyBudget,
     setTheme,
     setPinHash,
     setPinEnabled,
     setSavingsGoalTarget,
     setReceiptApiKey,
-    addCustomCategory,
-    removeCustomCategory,
   } = useSettingsStore()
 
   const expenses = useExpenseStore((s) => s.expenses)
@@ -41,8 +41,6 @@ export function Settings() {
 
   const [pin, setPin] = useState('')
   const [pinConfirm, setPinConfirm] = useState('')
-  const [catName, setCatName] = useState('')
-  const [catEmoji, setCatEmoji] = useState('🏷️')
 
   const handleSetPin = async (e) => {
     e.preventDefault()
@@ -124,6 +122,7 @@ export function Settings() {
           if (s.theme) setTheme(s.theme)
           if (s.savingsGoalTarget != null) setSavingsGoalTarget(s.savingsGoalTarget)
           if (s.receiptApiKey) setReceiptApiKey(s.receiptApiKey)
+          if (s.upiId != null) setUpiId(s.upiId)
           if (s.pinHash) setPinHash(s.pinHash)
         }
         toast.success('Data imported')
@@ -154,8 +153,25 @@ export function Settings() {
             <Input value={userName} onChange={(e) => setUserName(e.target.value)} />
           </div>
           <div>
+            <Label>UPI ID</Label>
+            <Input
+              value={upiId}
+              onChange={(e) => setUpiId(e.target.value)}
+              placeholder="yourname@upi"
+              autoCapitalize="none"
+              autoCorrect="off"
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Included in WhatsApp ledger share when a friend owes you.
+            </p>
+          </div>
+          <div>
             <Label>Currency</Label>
-            <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <Select
+              title="Currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+            >
               <option value="₹">₹ INR</option>
               <option value="$">$ USD</option>
               <option value="€">€ EUR</option>
@@ -245,61 +261,8 @@ export function Settings() {
         )}
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Tag className="h-4 w-4" /> Custom categories
-          </CardTitle>
-        </CardHeader>
-        <form
-          className="mb-3 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            addCustomCategory(catName, catEmoji)
-            setCatName('')
-            toast.success('Category added')
-          }}
-        >
-          <Input
-            className="flex-1"
-            placeholder="Name"
-            value={catName}
-            onChange={(e) => setCatName(e.target.value)}
-          />
-          <Input
-            className="w-14 text-center"
-            value={catEmoji}
-            onChange={(e) => setCatEmoji(e.target.value)}
-            maxLength={2}
-          />
-          <Button type="submit" size="sm">
-            Add
-          </Button>
-        </form>
-        {customCategories.length === 0 ? (
-          <p className="text-sm text-slate-500">Add your own categories with emoji</p>
-        ) : (
-          <ul className="space-y-2">
-            {customCategories.map((c) => (
-              <li
-                key={c.id}
-                className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800"
-              >
-                <span>
-                  {c.emoji} {c.name}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => removeCustomCategory(c.id)}
-                >
-                  Remove
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+
+      <InstallAppCard />
 
       <Card>
         <CardHeader>

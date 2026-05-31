@@ -3,6 +3,10 @@ export async function extractReceiptFromImage(file, apiKey) {
     return null
   }
 
+  if (!navigator.onLine) {
+    throw new Error('Receipt scanning needs internet. Enter amount manually.')
+  }
+
   const base64 = await fileToBase64(file)
   const mediaType = file.type || 'image/jpeg'
 

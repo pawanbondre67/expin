@@ -18,14 +18,17 @@ export function ExpenseFilters({ filters, onChange }) {
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Select
+          title="Transaction type"
           value={filters.type}
           onChange={(e) => onChange({ ...filters, type: e.target.value })}
         >
           <option value="all">All types</option>
           <option value="expense">Expenses</option>
+          <option value="recovery">Recovery</option>
           <option value="income">Income</option>
         </Select>
         <Select
+          title="Category"
           value={filters.category}
           onChange={(e) => onChange({ ...filters, category: e.target.value })}
         >

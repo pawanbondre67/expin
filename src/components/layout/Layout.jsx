@@ -3,6 +3,8 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { BottomNav } from './BottomNav'
+import { OfflineBanner } from '@/components/pwa/OfflineBanner'
+import { InstallFab } from '@/components/pwa/InstallFab'
 
 const titles = {
   '/': 'Dashboard',
@@ -26,6 +28,7 @@ export function Layout() {
     <div className="flex min-h-[100dvh] w-full max-w-[100vw] overflow-x-hidden bg-surface">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col overflow-x-hidden">
+        <OfflineBanner />
         <TopBar title={title} onMenuClick={() => setSidebarOpen(true)} />
         <main
           className={`min-w-0 flex-1 overflow-x-hidden px-4 pt-3 lg:px-8 lg:pt-6 ${
@@ -37,6 +40,7 @@ export function Layout() {
           </div>
         </main>
         <BottomNav />
+        <InstallFab />
       </div>
     </div>
   )
