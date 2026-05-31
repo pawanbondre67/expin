@@ -5,7 +5,7 @@ import { getNetBalance } from '@/utils/calculations'
 import { useExpenseStore } from './expenseStore'
 import { randomEmoji } from '@/utils/formatters'
 import { normalizePhone } from '@/utils/contacts'
-import { PEOPLE_CATEGORY } from '@/utils/categories'
+import { coerceCategoryName, PEOPLE_CATEGORY } from '@/utils/categories'
 
 const TRACKED_MONEY_TYPES = ['expense', 'income', 'recovery', 'gift']
 
@@ -124,7 +124,7 @@ export const useFriendStore = create(
 
         const numAmount = Number(amount)
         const moneyType = options.moneyType ?? defaultMoneyType(type)
-        const category = options.category || PEOPLE_CATEGORY
+        const category = coerceCategoryName(options.category, PEOPLE_CATEGORY)
         let expenseId = null
 
         if (TRACKED_MONEY_TYPES.includes(moneyType)) {
@@ -186,8 +186,10 @@ export const useFriendStore = create(
         const numAmount = Number(amount)
         const expenseStore = useExpenseStore.getState()
         let expenseId = transaction.expenseId
-        const expenseCategory =
-          category ?? transaction.category ?? PEOPLE_CATEGORY
+        const expenseCategory = coerceCategoryName(
+          category ?? transaction.category,
+          PEOPLE_CATEGORY,
+        )
         const expenseNote =
           note ||
           (moneyType === 'gift'

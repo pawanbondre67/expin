@@ -14,17 +14,46 @@ export function normalizeCategoryName(name) {
   return name === 'Friend' ? PEOPLE_CATEGORY : name
 }
 
+/** Ensure category is a string (fixes bad state from event objects passed to setState). */
+export function coerceCategoryName(value, fallback = PEOPLE_CATEGORY) {
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    return trimmed ? normalizeCategoryName(trimmed) : fallback
+  }
+  if (value && typeof value === 'object' && typeof value.target?.value === 'string') {
+    const trimmed = value.target.value.trim()
+    return trimmed ? normalizeCategoryName(trimmed) : fallback
+  }
+  return fallback
+}
+
 export function migrateExpenseCategories(expenses) {
   if (!Array.isArray(expenses)) return expenses
   let changed = false
   const next = expenses.map((e) => {
-    if (e.category === 'Friend') {
+    const category = coerceCategoryName(e.category, PEOPLE_CATEGORY)
+    if (e.category !== category) {
       changed = true
-      return { ...e, category: PEOPLE_CATEGORY }
+      return { ...e, category }
     }
     return e
   })
   return changed ? next : expenses
+}
+
+export function migrateFriendTransactionCategories(transactions) {
+  if (!Array.isArray(transactions)) return transactions
+  let changed = false
+  const next = transactions.map((t) => {
+    if (t.category == null) return t
+    const category = coerceCategoryName(t.category, PEOPLE_CATEGORY)
+    if (t.category !== category) {
+      changed = true
+      return { ...t, category }
+    }
+    return t
+  })
+  return changed ? next : transactions
 }
 
 export function mergeCategories(custom = []) {
@@ -34,7 +63,7 @@ export function mergeCategories(custom = []) {
 }
 
 export function getCategoryIcon(categories, name) {
-  const normalized = normalizeCategoryName(name)
+  const normalized = coerceCategoryName(name, PEOPLE_CATEGORY)
   const found = categories.find((c) => c.name === normalized)
   return found?.emoji || '📦'
 }

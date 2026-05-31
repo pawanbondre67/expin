@@ -10,7 +10,7 @@ import {
 } from '@/components/friends/TransactionCategorySelect'
 import { useFriendStore } from '@/store/friendStore'
 import { useExpenseStore } from '@/store/expenseStore'
-import { PEOPLE_CATEGORY } from '@/utils/categories'
+import { PEOPLE_CATEGORY, coerceCategoryName } from '@/utils/categories'
 
 function resolveMoneyType(transaction) {
   if (transaction.moneyType) return transaction.moneyType
@@ -25,12 +25,16 @@ function resolveMoneyType(transaction) {
 }
 
 function resolveCategory(transaction) {
-  if (transaction.category) return transaction.category
+  if (transaction.category) {
+    return coerceCategoryName(transaction.category, PEOPLE_CATEGORY)
+  }
   if (transaction.expenseId) {
     const expense = useExpenseStore
       .getState()
       .expenses.find((e) => e.id === transaction.expenseId)
-    if (expense?.category) return expense.category
+    if (expense?.category) {
+      return coerceCategoryName(expense.category, PEOPLE_CATEGORY)
+    }
   }
   return PEOPLE_CATEGORY
 }

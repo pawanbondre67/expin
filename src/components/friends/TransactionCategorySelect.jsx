@@ -1,9 +1,11 @@
 import { Label } from '@/components/ui/input'
 import { CategorySelect } from '@/components/categories/CategorySelect'
-import { PEOPLE_CATEGORY } from '@/utils/categories'
+import { coerceCategoryName, PEOPLE_CATEGORY } from '@/utils/categories'
 
 export function TransactionCategorySelect({ value, onChange, disabled }) {
   if (disabled) return null
+
+  const categoryValue = coerceCategoryName(value, PEOPLE_CATEGORY)
 
   return (
     <div>
@@ -14,8 +16,8 @@ export function TransactionCategorySelect({ value, onChange, disabled }) {
       <CategorySelect
         className="mt-1.5"
         title="Category"
-        value={value}
-        onChange={onChange}
+        value={categoryValue}
+        onChange={(e) => onChange(e.target.value)}
       />
     </div>
   )

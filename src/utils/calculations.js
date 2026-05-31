@@ -5,6 +5,7 @@ import {
   parseISO,
   startOfMonth,
 } from 'date-fns'
+import { coerceCategoryName, PEOPLE_CATEGORY } from '@/utils/categories'
 
 export function sumByType(expenses, type) {
   return expenses
@@ -90,9 +91,10 @@ export function getCategoryBreakdown(expenses) {
   expenses
     .filter((e) => e.type === 'expense')
     .forEach((e) => {
-      if (!map[e.category]) map[e.category] = { value: 0, count: 0 }
-      map[e.category].value += Number(e.amount)
-      map[e.category].count += 1
+      const key = coerceCategoryName(e.category, PEOPLE_CATEGORY)
+      if (!map[key]) map[key] = { value: 0, count: 0 }
+      map[key].value += Number(e.amount)
+      map[key].count += 1
     })
   return Object.entries(map).map(([name, { value, count }]) => ({
     name,

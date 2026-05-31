@@ -10,19 +10,21 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useCategories } from '@/hooks/useCategories'
 import { useExpenseStore } from '@/store/expenseStore'
 import { getFriendLedgerEntryStyle } from '@/utils/friendMoney'
-import { PEOPLE_CATEGORY } from '@/utils/categories'
+import { coerceCategoryName, PEOPLE_CATEGORY } from '@/utils/categories'
 import { cn } from '@/lib/utils'
 
 function ledgerCategoryLabel(transaction) {
   if (transaction.moneyType === 'none' || (!transaction.expenseId && !transaction.category)) {
     return null
   }
-  if (transaction.category) return transaction.category
+  if (transaction.category) {
+    return coerceCategoryName(transaction.category, PEOPLE_CATEGORY)
+  }
   if (transaction.expenseId) {
     const expense = useExpenseStore
       .getState()
       .expenses.find((e) => e.id === transaction.expenseId)
-    return expense?.category || PEOPLE_CATEGORY
+    return coerceCategoryName(expense?.category, PEOPLE_CATEGORY)
   }
   return PEOPLE_CATEGORY
 }
