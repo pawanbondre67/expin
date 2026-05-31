@@ -13,6 +13,9 @@ function resolveMoneyType(transaction) {
   const expense = useExpenseStore
     .getState()
     .expenses.find((e) => e.id === transaction.expenseId)
+  if (expense?.type === 'recovery') return 'recovery'
+  if (transaction.moneyType === 'gift') return 'gift'
+  if (expense?.type === 'expense' && transaction.type === 'gave') return 'expense'
   return expense?.type || 'none'
 }
 
@@ -72,7 +75,11 @@ export function EditFriendTransactionModal({
           <Label>Note</Label>
           <Textarea value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
-        <MoneyTrackToggle value={moneyType} onChange={setMoneyType} />
+        <MoneyTrackToggle
+          flow={transaction.type === 'got' ? 'got' : 'gave'}
+          value={moneyType}
+          onChange={setMoneyType}
+        />
         <Button
           type="submit"
           variant={transaction.type === 'got' ? 'income' : 'expense'}

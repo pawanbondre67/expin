@@ -12,14 +12,14 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
   const [date, setDate] = useState(todayISO())
-  const [moneyType, setMoneyType] = useState('income')
+  const [moneyType, setMoneyType] = useState('recovery')
 
   useEffect(() => {
     if (!open) return
     setAmount('')
     setNote('')
     setDate(todayISO())
-    setMoneyType('income')
+    setMoneyType('recovery')
   }, [open])
 
   const handleSubmit = (e) => {
@@ -58,7 +58,7 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
-        <MoneyTrackToggle value={moneyType} onChange={setMoneyType} />
+        <MoneyTrackToggle flow="got" value={moneyType} onChange={setMoneyType} />
         <Button type="submit" variant="income" className="w-full touch-target" size="lg">
           Save — You Got
         </Button>

@@ -24,6 +24,7 @@ export function ExpenseFilters({ filters, onChange }) {
         >
           <option value="all">All types</option>
           <option value="expense">Expenses</option>
+          <option value="recovery">Recovery</option>
           <option value="income">Income</option>
         </Select>
         <Select

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { getNetBalance } from '@/utils/calculations'
+import { filterRecoverableTransactions } from '@/utils/friendMoney'
 import { useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { ArrowLeft, CheckCircle, Share2 } from 'lucide-react'
@@ -36,6 +37,8 @@ export function FriendDetail() {
   )
   const settleFriend = useFriendStore((s) => s.settleFriend)
   const currency = useSettingsStore((s) => s.currency)
+  const upiId = useSettingsStore((s) => s.upiId)
+  const userName = useSettingsStore((s) => s.userName)
   const [gaveOpen, setGaveOpen] = useState(false)
   const [gotOpen, setGotOpen] = useState(false)
 
@@ -69,12 +72,16 @@ export function FriendDetail() {
   }
 
   const handleWhatsApp = () => {
+    if (balance === 0) {
+      toast('Nothing recoverable to request — balance is settled (gifts are not included).')
+      return
+    }
     const text = buildLedgerShareText(
       friend,
       balance,
       currency,
-      friendTransactions,
-      { forRecipient: true },
+      filterRecoverableTransactions(friendTransactions),
+      { forRecipient: true, upiId, payeeName: userName },
     )
     if (!friend.phone?.trim()) {
       toast.error('Add this friend\'s phone number to share directly on WhatsApp')

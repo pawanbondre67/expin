@@ -10,6 +10,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency, formatShortDate } from '@/utils/formatters'
 import { sortExpensesByLatest } from '@/utils/calculations'
 import { useCategories } from '@/hooks/useCategories'
+import { getExpenseAmountStyle } from '@/utils/expenseDisplay'
 import { cn } from '@/lib/utils'
 
 export function RecentTransactions({ limit = 5 }) {
@@ -44,7 +45,9 @@ export function RecentTransactions({ limit = 5 }) {
           <p className="text-sm text-slate-500">No transactions yet. Add your first expense!</p>
         ) : (
           <ul className="space-y-3">
-            {expenses.map((e) => (
+            {expenses.map((e) => {
+              const style = getExpenseAmountStyle(e.type)
+              return (
               <li
                 key={e.id}
                 className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 last:border-0 last:pb-0"
@@ -54,7 +57,15 @@ export function RecentTransactions({ limit = 5 }) {
                     {iconFor(e.category)}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">{e.category}</p>
+                    <p className="truncate text-sm font-medium text-slate-900">
+                      {e.category}
+                      {style.label && (
+                        <span className="text-xs font-normal text-slate-500">
+                          {' '}
+                          · {style.label}
+                        </span>
+                      )}
+                    </p>
                     <p className="truncate text-xs text-slate-500">{e.note || '—'}</p>
                   </div>
                 </div>
@@ -63,10 +74,10 @@ export function RecentTransactions({ limit = 5 }) {
                     <p
                       className={cn(
                         'text-sm font-semibold',
-                        e.type === 'income' ? 'text-income' : 'text-expense',
+                        style.className,
                       )}
                     >
-                      {e.type === 'income' ? '+' : '-'}
+                      {style.sign}
                       {formatCurrency(e.amount, currency)}
                     </p>
                     <Badge variant="default">{formatShortDate(e.date)}</Badge>
@@ -81,7 +92,7 @@ export function RecentTransactions({ limit = 5 }) {
                   </Button>
                 </div>
               </li>
-            ))}
+            )})}
           </ul>
         )}
       </Card>

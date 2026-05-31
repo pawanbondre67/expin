@@ -1,5 +1,7 @@
 import { formatCurrency } from './formatters'
 import { getBalanceLabel } from './calculations'
+import { filterRecoverableTransactions } from './friendMoney'
+import { buildUpiShareBlock } from './upi'
 
 /** Digits-only phone for wa.me (adds +91 for 10-digit IN numbers). */
 export function toWhatsAppPhone(phone) {
@@ -14,7 +16,7 @@ export function buildLedgerShareText(
   balance,
   currency,
   transactions,
-  { forRecipient = false } = {},
+  { forRecipient = false, upiId = '', payeeName = '' } = {},
 ) {
   const amount =
     balance === 0
@@ -32,9 +34,11 @@ export function buildLedgerShareText(
     text += `${label.text}: ${amount}\n\n`
   }
 
-  if (transactions.length > 0) {
+  const recoverable = filterRecoverableTransactions(transactions)
+
+  if (recoverable.length > 0) {
     text += '*Recent entries:*\n'
-    transactions.slice(0, 8).forEach((t) => {
+    recoverable.slice(0, 8).forEach((t) => {
       const entryNote = t.note || t.date
       if (forRecipient) {
         const line =
@@ -46,6 +50,16 @@ export function buildLedgerShareText(
         const sign = t.type === 'got' ? '+' : '-'
         text += `• ${t.type === 'gave' ? 'You gave' : 'You got'} ${sign}${formatCurrency(t.amount, currency)} — ${entryNote}\n`
       }
+    })
+  }
+
+  if (forRecipient && upiId?.trim() && balance > 0) {
+    text += buildUpiShareBlock({
+      vpa: upiId,
+      payeeName,
+      amount: Math.abs(balance),
+      currency,
+      note: `Expin — ${friend.name}`,
     })
   }
 

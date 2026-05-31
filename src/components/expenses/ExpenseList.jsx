@@ -8,6 +8,7 @@ import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency, formatDate } from '@/utils/formatters'
 import { useCategories } from '@/hooks/useCategories'
+import { getExpenseAmountStyle } from '@/utils/expenseDisplay'
 import { cn } from '@/lib/utils'
 
 export function ExpenseList({ expenses }) {
@@ -47,7 +48,9 @@ export function ExpenseList({ expenses }) {
   return (
     <>
       <ul className="space-y-2">
-        {expenses.map((e) => (
+        {expenses.map((e) => {
+          const style = getExpenseAmountStyle(e.type)
+          return (
           <li
             key={e.id}
             className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900/50"
@@ -59,6 +62,11 @@ export function ExpenseList({ expenses }) {
               <div className="min-w-0">
                 <p className="truncate font-medium text-slate-900 dark:text-white">
                   {e.category}
+                  {style.label && (
+                    <span className="ml-1.5 text-xs font-normal text-slate-500">
+                      · {style.label}
+                    </span>
+                  )}
                 </p>
                 <p className="truncate text-sm text-slate-500">{e.note || '—'}</p>
                 <p className="text-xs text-slate-400">{formatDate(e.date)}</p>
@@ -68,10 +76,10 @@ export function ExpenseList({ expenses }) {
               <span
                 className={cn(
                   'whitespace-nowrap text-sm font-semibold',
-                  e.type === 'income' ? 'text-income' : 'text-expense',
+                  style.className,
                 )}
               >
-                {e.type === 'income' ? '+' : '-'}
+                {style.sign}
                 {formatCurrency(e.amount, currency)}
               </span>
               <Button
@@ -92,7 +100,7 @@ export function ExpenseList({ expenses }) {
               </Button>
             </div>
           </li>
-        ))}
+        )})}
       </ul>
 
       <AddExpenseModal

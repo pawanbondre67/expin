@@ -7,6 +7,7 @@ const variants = {
   ghost: 'text-slate-600 hover:bg-slate-100',
   income: 'bg-income text-white hover:bg-emerald-600',
   expense: 'bg-expense text-white hover:bg-rose-600',
+  gift: 'bg-amber-500 text-white hover:bg-amber-600',
 }
 
 const sizes = {

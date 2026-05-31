@@ -6,6 +6,20 @@ import { useExpenseStore } from './expenseStore'
 import { randomEmoji } from '@/utils/formatters'
 import { normalizePhone } from '@/utils/contacts'
 
+const TRACKED_MONEY_TYPES = ['expense', 'income', 'recovery', 'gift']
+
+function expenseTypeForMoneyType(moneyType) {
+  if (moneyType === 'recovery') return 'recovery'
+  if (moneyType === 'gift') return 'expense'
+  return moneyType
+}
+
+function defaultMoneyType(type) {
+  if (type === 'gave') return 'expense'
+  if (type === 'got') return 'recovery'
+  return 'none'
+}
+
 export const useFriendStore = create(
   persist(
     (set, get) => ({
@@ -108,20 +122,21 @@ export const useFriendStore = create(
         if (!friend) return null
 
         const numAmount = Number(amount)
-        const moneyType =
-          options.moneyType ?? (type === 'gave' ? 'expense' : 'none')
+        const moneyType = options.moneyType ?? defaultMoneyType(type)
         let expenseId = null
 
-        if (moneyType === 'expense' || moneyType === 'income') {
+        if (TRACKED_MONEY_TYPES.includes(moneyType)) {
+          const defaultNote =
+            moneyType === 'gift'
+              ? `Gift to ${friend.name}`
+              : type === 'gave'
+                ? `Gave to ${friend.name}`
+                : `Got from ${friend.name}`
           const expense = useExpenseStore.getState().addExpense({
-            type: moneyType,
+            type: expenseTypeForMoneyType(moneyType),
             amount: numAmount,
             category: 'Friend',
-            note:
-              note ||
-              (type === 'gave'
-                ? `Gave to ${friend.name}`
-                : `Got from ${friend.name}`),
+            note: note || defaultNote,
             date,
             linkedFriendId: friendId,
           })
@@ -170,14 +185,17 @@ export const useFriendStore = create(
         let expenseId = transaction.expenseId
         const expenseNote =
           note ||
-          (transaction.type === 'gave'
-            ? `Gave to ${friend?.name}`
-            : `Got from ${friend?.name}`)
+          (moneyType === 'gift'
+            ? `Gift to ${friend?.name}`
+            : transaction.type === 'gave'
+              ? `Gave to ${friend?.name}`
+              : `Got from ${friend?.name}`)
 
-        if (moneyType === 'expense' || moneyType === 'income') {
+        if (TRACKED_MONEY_TYPES.includes(moneyType)) {
+          const expenseType = expenseTypeForMoneyType(moneyType)
           if (expenseId) {
             expenseStore.updateExpense(expenseId, {
-              type: moneyType,
+              type: expenseType,
               amount: numAmount,
               note: expenseNote,
               date,
@@ -185,7 +203,7 @@ export const useFriendStore = create(
             })
           } else {
             const expense = expenseStore.addExpense({
-              type: moneyType,
+              type: expenseType,
               amount: numAmount,
               category: 'Friend',
               note: expenseNote,
@@ -222,7 +240,8 @@ export const useFriendStore = create(
         if (balance === 0) return null
 
         const friend = get().friends.find((f) => f.id === friendId)
-        const type = balance > 0 ? 'gave' : 'got'
+        // Owes you → record repayment (got); you owe → record you paying them (gave)
+        const type = balance > 0 ? 'got' : 'gave'
         const amount = Math.abs(balance)
         return get().addTransaction(
           friendId,
@@ -230,7 +249,7 @@ export const useFriendStore = create(
           amount,
           `Settlement with ${friend?.name}`,
           new Date().toISOString().slice(0, 10),
-          { moneyType: type === 'gave' ? 'expense' : 'income' },
+          { moneyType: type === 'gave' ? 'expense' : 'recovery' },
         )
       },
 
@@ -274,7 +293,7 @@ export const useFriendStore = create(
         friends.forEach((friend) => {
           get().addTransaction(
             friend.id,
-            'got',
+            'gave',
             share,
             note || `Their share — group split`,
             date,

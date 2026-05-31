@@ -20,8 +20,10 @@ export function Settings() {
     pinEnabled,
     savingsGoalTarget,
     receiptApiKey,
+    upiId,
     setCurrency,
     setUserName,
+    setUpiId,
     setMonthlyBudget,
     setTheme,
     setPinHash,
@@ -120,6 +122,7 @@ export function Settings() {
           if (s.theme) setTheme(s.theme)
           if (s.savingsGoalTarget != null) setSavingsGoalTarget(s.savingsGoalTarget)
           if (s.receiptApiKey) setReceiptApiKey(s.receiptApiKey)
+          if (s.upiId != null) setUpiId(s.upiId)
           if (s.pinHash) setPinHash(s.pinHash)
         }
         toast.success('Data imported')
@@ -148,6 +151,19 @@ export function Settings() {
           <div>
             <Label>Your name</Label>
             <Input value={userName} onChange={(e) => setUserName(e.target.value)} />
+          </div>
+          <div>
+            <Label>UPI ID</Label>
+            <Input
+              value={upiId}
+              onChange={(e) => setUpiId(e.target.value)}
+              placeholder="yourname@upi"
+              autoCapitalize="none"
+              autoCorrect="off"
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Included in WhatsApp ledger share when a friend owes you.
+            </p>
           </div>
           <div>
             <Label>Currency</Label>

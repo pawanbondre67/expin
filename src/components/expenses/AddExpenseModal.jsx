@@ -41,13 +41,21 @@ export function AddExpenseModal({
     setType(defaultType)
   }
 
+  const isRecoveryEdit = isEdit && initialValues?.type === 'recovery'
+
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!amount || Number(amount) <= 0) {
       toast.error('Enter a valid amount')
       return
     }
-    const payload = { type, amount, category, note, date }
+    const payload = {
+      type: isRecoveryEdit ? 'recovery' : type,
+      amount,
+      category,
+      note,
+      date,
+    }
     if (isEdit) {
       updateExpense(editId, payload)
       toast.success('Transaction updated')
@@ -68,22 +76,29 @@ export function AddExpenseModal({
   return (
     <Dialog open={open} onClose={onClose} title={title}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant={type === 'expense' ? 'expense' : 'outline'}
-            onClick={() => setType('expense')}
-          >
-            Expense
-          </Button>
-          <Button
-            type="button"
-            variant={type === 'income' ? 'income' : 'outline'}
-            onClick={() => setType('income')}
-          >
-            Income
-          </Button>
-        </div>
+        {isRecoveryEdit ? (
+          <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            Friend repayment — reduces monthly expenses. Change type from the friend
+            ledger.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant={type === 'expense' ? 'expense' : 'outline'}
+              onClick={() => setType('expense')}
+            >
+              Expense
+            </Button>
+            <Button
+              type="button"
+              variant={type === 'income' ? 'income' : 'outline'}
+              onClick={() => setType('income')}
+            >
+              Income
+            </Button>
+          </div>
+        )}
         <div>
           <Label>Amount</Label>
           <Input

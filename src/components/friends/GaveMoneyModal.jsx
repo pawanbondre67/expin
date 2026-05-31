@@ -58,7 +58,7 @@ export function GaveMoneyModal({ open, onClose, friendId, friendName }) {
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
-        <MoneyTrackToggle value={moneyType} onChange={setMoneyType} />
+        <MoneyTrackToggle flow="gave" value={moneyType} onChange={setMoneyType} />
         <Button type="submit" variant="expense" className="w-full touch-target" size="lg">
           Save — You Gave
         </Button>

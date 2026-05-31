@@ -7,6 +7,7 @@ import { useConfirm } from '@/context/ConfirmContext'
 import { useFriendStore } from '@/store/friendStore'
 import { formatCurrency, formatDate } from '@/utils/formatters'
 import { useSettingsStore } from '@/store/settingsStore'
+import { getFriendLedgerEntryStyle } from '@/utils/friendMoney'
 import { cn } from '@/lib/utils'
 
 export function FriendLedger({ transactions, friendName }) {
@@ -45,26 +46,38 @@ export function FriendLedger({ transactions, friendName }) {
   return (
     <>
       <ul className="space-y-2">
-        {transactions.map((t) => (
+        {transactions.map((t) => {
+          const style = getFriendLedgerEntryStyle(t)
+          return (
           <li
             key={t.id}
-            className="flex items-center justify-between rounded-xl border border-slate-100 bg-white px-4 py-3"
+            className={cn(
+              'flex items-center justify-between rounded-xl border px-4 py-3',
+              t.moneyType === 'gift'
+                ? 'border-amber-200 bg-amber-50/80 dark:border-amber-900/50 dark:bg-amber-950/30'
+                : 'border-slate-100 bg-white',
+            )}
           >
             <div>
               <p className="text-sm font-medium text-slate-900">
                 {t.type === 'gave' ? 'You gave' : 'You got'}
+                {t.moneyType === 'gift' && (
+                  <span className="ml-1.5 text-xs font-normal text-amber-700 dark:text-amber-400">
+                    (gift)
+                  </span>
+                )}
               </p>
               <p className="text-xs text-slate-500">{t.note || '—'}</p>
-              <p className="text-xs text-slate-400">{formatDate(t.date)}</p>
+              <p className="text-xs text-slate-400">
+                {formatDate(t.date)}
+                {style.tag && ` · ${style.tag}`}
+              </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <span
-                className={cn(
-                  'font-semibold',
-                  t.type === 'got' ? 'text-income' : 'text-expense',
-                )}
+                className={cn('font-semibold', style.className)}
               >
-                {t.type === 'got' ? '+' : '-'}
+                {style.sign}
                 {formatCurrency(t.amount, currency)}
               </span>
               <Button
@@ -85,7 +98,7 @@ export function FriendLedger({ transactions, friendName }) {
               </Button>
             </div>
           </li>
-        ))}
+        )})}
       </ul>
 
       <EditFriendTransactionModal
