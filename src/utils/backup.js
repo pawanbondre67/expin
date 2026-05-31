@@ -1,6 +1,8 @@
 /** Canonical Expin backup payload (local export + future Google Drive). */
 export const BACKUP_VERSION = 1
 
+import { APP_VERSION } from '@/utils/appVersion'
+
 export function buildBackupPayload({
   expenses,
   friends,
@@ -33,6 +35,7 @@ export function buildBackupPayload({
   return {
     version: BACKUP_VERSION,
     app: 'expin',
+    appVersion: APP_VERSION,
     exportedAt: new Date().toISOString(),
     expenses: expenses ?? [],
     friends: friends ?? [],
