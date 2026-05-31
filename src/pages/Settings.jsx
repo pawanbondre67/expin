@@ -12,6 +12,8 @@ import { hashPin, verifyPin } from '@/utils/pin'
 import { buildBackupPayload } from '@/utils/backup'
 import { applyBackupPayload } from '@/utils/importBackup'
 import { GoogleDriveBackupCard } from '@/components/settings/GoogleDriveBackupCard'
+import { CustomCategoriesCard } from '@/components/categories/CustomCategoriesCard'
+import { APP_NAME, APP_VERSION, formatAppVersion } from '@/utils/appVersion'
 
 export function Settings() {
   const {
@@ -146,7 +148,7 @@ export function Settings() {
               autoCorrect="off"
             />
             <p className="mt-1 text-xs text-slate-500">
-              Included in WhatsApp ledger share when a friend owes you.
+              Included in WhatsApp ledger share when someone owes you.
             </p>
           </div>
           <div>
@@ -239,8 +241,8 @@ export function Settings() {
         />
       </Card> */}
 
+      <CustomCategoriesCard />
       <GoogleDriveBackupCard />
-
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Data (this device)</CardTitle>
@@ -260,6 +262,10 @@ export function Settings() {
           </Button>
         </div>
       </Card>
+
+      <p className="pb-2 text-center text-xs text-slate-400 dark:text-slate-500">
+        {APP_NAME} {formatAppVersion(APP_VERSION)}
+      </p>
     </div>
   )
 }

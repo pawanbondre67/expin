@@ -23,19 +23,19 @@ export function WeeklyReport() {
       </CardHeader>
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-          <p className="text-xs text-slate-500">Income</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Income</p>
           <p className="mt-1 text-sm font-bold text-income">
             {formatCurrency(report.income, currency)}
           </p>
         </div>
         <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-          <p className="text-xs text-slate-500">Spent</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Spent</p>
           <p className="mt-1 text-sm font-bold text-expense">
             {formatCurrency(report.expense, currency)}
           </p>
         </div>
         <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-          <p className="text-xs text-slate-500">Net</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Net</p>
           <p
             className={cn(
               'mt-1 text-sm font-bold',
@@ -46,7 +46,7 @@ export function WeeklyReport() {
           </p>
         </div>
       </div>
-      <p className="mt-3 text-center text-xs text-slate-500">
+      <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
         {report.count} transaction{report.count !== 1 ? 's' : ''} this week
       </p>
     </Card>

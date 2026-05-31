@@ -39,7 +39,7 @@ export function ExpenseList({ expenses }) {
 
   if (expenses.length === 0) {
     return (
-      <p className="rounded-2xl bg-slate-50 py-12 text-center text-sm text-slate-500">
+      <p className="rounded-2xl bg-slate-50 py-12 text-center text-sm text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
         No transactions match your filters.
       </p>
     )
@@ -63,13 +63,13 @@ export function ExpenseList({ expenses }) {
                 <p className="truncate font-medium text-slate-900 dark:text-white">
                   {e.category}
                   {style.label && (
-                    <span className="ml-1.5 text-xs font-normal text-slate-500">
+                    <span className="ml-1.5 text-xs font-normal text-slate-500 dark:text-slate-400">
                       · {style.label}
                     </span>
                   )}
                 </p>
-                <p className="truncate text-sm text-slate-500">{e.note || '—'}</p>
-                <p className="text-xs text-slate-400">{formatDate(e.date)}</p>
+                <p className="truncate text-sm text-slate-500 dark:text-slate-400">{e.note || '—'}</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">{formatDate(e.date)}</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -88,7 +88,7 @@ export function ExpenseList({ expenses }) {
                 onClick={() => handleEdit(e)}
                 aria-label="Edit"
               >
-                <Pencil className="h-4 w-4 text-slate-400" />
+                <Pencil className="h-4 w-4 text-slate-400 dark:text-slate-500" />
               </Button>
               <Button
                 variant="ghost"
@@ -96,7 +96,7 @@ export function ExpenseList({ expenses }) {
                 onClick={() => handleDelete(e)}
                 aria-label="Delete"
               >
-                <Trash2 className="h-4 w-4 text-slate-400" />
+                <Trash2 className="h-4 w-4 text-slate-400 dark:text-slate-500" />
               </Button>
             </div>
           </li>

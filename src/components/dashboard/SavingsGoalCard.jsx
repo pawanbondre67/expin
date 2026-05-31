@@ -30,10 +30,10 @@ export function SavingsGoalCard() {
       </CardHeader>
       <div className="flex items-end justify-between gap-2">
         <div>
-          <p className="font-display text-2xl font-bold">
+          <p className="font-display text-2xl font-bold text-slate-900 dark:text-white">
             {formatCurrency(saved, currency)}
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             of {formatCurrency(target, currency)} this month
           </p>
         </div>

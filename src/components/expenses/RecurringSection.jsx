@@ -4,9 +4,9 @@ import toast from 'react-hot-toast'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Input, Label, Select } from '@/components/ui/input'
+import { Input, Label } from '@/components/ui/input'
+import { CategorySelect } from '@/components/categories/CategorySelect'
 import { useRecurringStore } from '@/store/recurringStore'
-import { useCategories } from '@/hooks/useCategories'
 import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency } from '@/utils/formatters'
 
@@ -15,7 +15,6 @@ export function RecurringSection() {
   const addRecurring = useRecurringStore((s) => s.addRecurring)
   const removeRecurring = useRecurringStore((s) => s.removeRecurring)
   const toggleRecurring = useRecurringStore((s) => s.toggleRecurring)
-  const { categoryNames } = useCategories()
   const currency = useSettingsStore((s) => s.currency)
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({
@@ -48,7 +47,7 @@ export function RecurringSection() {
           </Button>
         </CardHeader>
         {items.length === 0 ? (
-          <p className="text-sm text-slate-500">Rent, subscriptions, etc.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Rent, subscriptions, etc.</p>
         ) : (
           <ul className="space-y-2">
             {items.map((item) => (
@@ -57,10 +56,10 @@ export function RecurringSection() {
                 className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-3 dark:bg-slate-800/60"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
+                  <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
                     {item.note || item.category}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Day {item.dayOfMonth} ·{' '}
                     {formatCurrency(item.amount, currency)}
                   </p>
@@ -72,7 +71,7 @@ export function RecurringSection() {
                     className={`rounded-lg px-2 py-1 text-xs font-medium ${
                       item.active
                         ? 'bg-income/15 text-income'
-                        : 'bg-slate-200 text-slate-500'
+                        : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400'
                     }`}
                   >
                     {item.active ? 'On' : 'Off'}
@@ -107,17 +106,11 @@ export function RecurringSection() {
           </div>
           <div>
             <Label>Category</Label>
-            <Select
+            <CategorySelect
               title="Category"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-            >
-              {categoryNames.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Select>
+            />
           </div>
           <div>
             <Label>Runs on day</Label>

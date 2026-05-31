@@ -1,18 +1,11 @@
-import toast from 'react-hot-toast'
-import { Download, Smartphone } from 'lucide-react'
-import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { Download, Smartphone } from 'lucide-react'import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { usePwaInstall } from '@/context/PwaInstallContext'
 
 export function InstallAppCard() {
-  const { canInstall, install, installed, isIos, isAndroid, openPrompt } = usePwaInstall()
+  const { installed, openPrompt } = usePwaInstall()
 
-  const handleInstall = async () => {
-    if (canInstall) {
-      const ok = await install()
-      if (ok) toast.success('Expin installed')
-      return
-    }
+  const handleInstall = () => {
     openPrompt()
   }
 
@@ -41,15 +34,9 @@ export function InstallAppCard() {
       <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
         Install Expin on your home screen for quick access and full offline support.
       </p>
-      {canInstall || isIos || isAndroid ? (
-        <Button className="w-full" onClick={handleInstall}>
-          Install Expin
-        </Button>
-      ) : (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Open in Chrome or Edge on your phone, then use the browser menu to install.
-        </p>
-      )}
+      <Button className="w-full" onClick={handleInstall}>
+        Install Expin
+      </Button>
     </Card>
   )
 }

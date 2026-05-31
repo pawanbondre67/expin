@@ -19,7 +19,8 @@ export function InstallPromptModal() {
 
   const handleInstall = async () => {
     const ok = await install()
-    if (!ok && canInstall) closePrompt(true)
+    if (ok) return
+    // Native prompt unavailable — keep modal open with manual steps
   }
 
   return (

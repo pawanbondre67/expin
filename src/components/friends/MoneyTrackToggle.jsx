@@ -7,7 +7,7 @@ export function MoneyTrackToggle({ value, onChange, flow = 'gave' }) {
     return (
       <div>
         <Label>Track in Money as</Label>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           Recovery lowers monthly expenses; Income is for real earnings.
         </p>
         <div className="mt-1.5 grid grid-cols-3 gap-2">
@@ -40,7 +40,7 @@ export function MoneyTrackToggle({ value, onChange, flow = 'gave' }) {
   return (
     <div>
       <Label>Track in Money as</Label>
-      <p className="mt-0.5 text-xs text-slate-500">
+      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
         Lend can be recovered; Gift is spent for good (not in recovery requests).
       </p>
       <div className="mt-1.5 grid grid-cols-3 gap-2">

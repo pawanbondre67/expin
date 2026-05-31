@@ -3,13 +3,14 @@ import { useFriendStore } from '@/store/friendStore'
 import { useRecurringStore } from '@/store/recurringStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { validateBackupPayload } from '@/utils/backup'
+import { migrateExpenseCategories } from '@/utils/categories'
 
 /** Apply a validated backup JSON object to all stores. */
 export function applyBackupPayload(data) {
   if (!validateBackupPayload(data)) return false
 
   if (data.expenses) {
-    useExpenseStore.getState().importExpenses(data.expenses)
+    useExpenseStore.getState().importExpenses(migrateExpenseCategories(data.expenses))
   }
   if (data.friends && data.transactions) {
     useFriendStore.getState().importData(data.friends, data.transactions)

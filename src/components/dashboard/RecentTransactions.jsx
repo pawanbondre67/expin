@@ -42,7 +42,7 @@ export function RecentTransactions({ limit = 5 }) {
           </Link>
         </CardHeader>
         {expenses.length === 0 ? (
-          <p className="text-sm text-slate-500">No transactions yet. Add your first expense!</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">No transactions yet. Add your first expense!</p>
         ) : (
           <ul className="space-y-3">
             {expenses.map((e) => {
@@ -50,23 +50,23 @@ export function RecentTransactions({ limit = 5 }) {
               return (
               <li
                 key={e.id}
-                className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 last:border-0 last:pb-0"
+                className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 last:border-0 last:pb-0 dark:border-slate-800"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-lg">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-lg dark:bg-slate-800">
                     {iconFor(e.category)}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">
+                    <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
                       {e.category}
                       {style.label && (
-                        <span className="text-xs font-normal text-slate-500">
+                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                           {' '}
                           · {style.label}
                         </span>
                       )}
                     </p>
-                    <p className="truncate text-xs text-slate-500">{e.note || '—'}</p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">{e.note || '—'}</p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -88,7 +88,7 @@ export function RecentTransactions({ limit = 5 }) {
                     onClick={() => handleEdit(e)}
                     aria-label="Edit"
                   >
-                    <Pencil className="h-4 w-4 text-slate-400" />
+                    <Pencil className="h-4 w-4 text-slate-400 dark:text-slate-500" />
                   </Button>
                 </div>
               </li>
