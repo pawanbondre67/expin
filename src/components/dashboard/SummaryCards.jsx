@@ -4,15 +4,16 @@ import { formatCurrency } from '@/utils/formatters'
 import { getSavingsPercent } from '@/utils/calculations'
 import { useSettingsStore } from '@/store/settingsStore'
 
-export function SummaryCards({ monthlyTotals }) {
+export function SummaryCards({ snapshot }) {
   const currency = useSettingsStore((s) => s.currency)
-  const { income, expense, balance } = monthlyTotals
+  const { income, expense, monthNet, carryForward, totalBalance } = snapshot
   const savings = getSavingsPercent(income, expense)
 
   const cards = [
     {
-      label: 'Total Balance',
-      value: balance,
+      label: 'Available balance',
+      value: totalBalance,
+      hint:null,
       icon: Wallet,
       color: 'text-indigo-600 bg-indigo-50 dark:text-indigo-400 dark:bg-indigo-950/50',
     },
@@ -39,16 +40,21 @@ export function SummaryCards({ monthlyTotals }) {
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-      {cards.map(({ label, value, icon: Icon, color, suffix }) => (
+      {cards.map(({ label, value, hint, icon: Icon, color, suffix }) => (
         <Card key={label} className="relative overflow-hidden">
           <div className="flex items-start justify-between">
-            <div>
+            <div className="min-w-0">
               <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
               <p className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white">
                 {suffix
                   ? `${value}${suffix}`
                   : formatCurrency(value, currency)}
               </p>
+              {hint && (
+                <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                  {hint}
+                </p>
+              )}
             </div>
             <div className={`rounded-xl p-2.5 ${color}`}>
               <Icon className="h-5 w-5" />

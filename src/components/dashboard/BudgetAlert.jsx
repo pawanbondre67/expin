@@ -1,12 +1,10 @@
-import { format } from 'date-fns'
 import { AlertTriangle, X } from 'lucide-react'
 import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { getMonthlyTotals } from '@/utils/calculations'
 import { formatCurrency } from '@/utils/formatters'
 
-export function BudgetAlert() {
-  const month = format(new Date(), 'yyyy-MM')
+export function BudgetAlert({ month }) {
   const monthlyBudget = useSettingsStore((s) => s.monthlyBudget)
   const dismissed = useSettingsStore((s) => s.budgetAlertDismissedMonth)
   const dismiss = useSettingsStore((s) => s.dismissBudgetAlert)

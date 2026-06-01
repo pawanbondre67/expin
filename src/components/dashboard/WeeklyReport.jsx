@@ -1,23 +1,40 @@
 import { useMemo } from 'react'
+import { parseISO, format } from 'date-fns'
 import { CalendarDays } from 'lucide-react'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { getWeeklyReport } from '@/utils/weeklyReport'
+import { filterByMonth, getMoneyTotals } from '@/utils/calculations'
 import { formatCurrency } from '@/utils/formatters'
 import { cn } from '@/lib/utils'
 
-export function WeeklyReport() {
+export function WeeklyReport({ month, variant = 'week' }) {
   const expenses = useExpenseStore((s) => s.expenses)
   const currency = useSettingsStore((s) => s.currency)
-  const report = useMemo(() => getWeeklyReport(expenses, 0), [expenses])
+  const report = useMemo(() => {
+    if (variant === 'month' && month) {
+      const monthly = filterByMonth(expenses, month)
+      const { income, expense, balance } = getMoneyTotals(monthly)
+      return {
+        label: format(parseISO(`${month}-01`), 'MMMM yyyy'),
+        income,
+        expense,
+        net: balance,
+        count: monthly.length,
+        title: 'Month summary',
+      }
+    }
+    const week = getWeeklyReport(expenses, 0)
+    return { ...week, title: 'This week' }
+  }, [expenses, month, variant])
 
   return (
     <Card>
       <CardHeader className="flex flex-row items-center gap-2">
         <CalendarDays className="h-5 w-5 text-accent" />
         <div>
-          <CardTitle className="text-base">This week</CardTitle>
+          <CardTitle className="text-base">{report.title}</CardTitle>
           <p className="text-xs text-slate-500 dark:text-slate-400">{report.label}</p>
         </div>
       </CardHeader>
@@ -47,7 +64,8 @@ export function WeeklyReport() {
         </div>
       </div>
       <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
-        {report.count} transaction{report.count !== 1 ? 's' : ''} this week
+        {report.count} transaction{report.count !== 1 ? 's' : ''}{' '}
+        {variant === 'month' ? 'this month' : 'this week'}
       </p>
     </Card>
   )

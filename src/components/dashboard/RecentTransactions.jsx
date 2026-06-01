@@ -8,16 +8,17 @@ import { AddExpenseModal } from '@/components/expenses/AddExpenseModal'
 import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency, formatShortDate } from '@/utils/formatters'
-import { sortExpensesByLatest } from '@/utils/calculations'
+import { filterByMonth, sortExpensesByLatest } from '@/utils/calculations'
 import { useCategories } from '@/hooks/useCategories'
 import { getExpenseAmountStyle } from '@/utils/expenseDisplay'
 import { cn } from '@/lib/utils'
 
-export function RecentTransactions({ limit = 5 }) {
+export function RecentTransactions({ month, limit = 5 }) {
   const allExpenses = useExpenseStore((s) => s.expenses)
   const expenses = useMemo(
-    () => sortExpensesByLatest(allExpenses).slice(0, limit),
-    [allExpenses, limit],
+    () =>
+      sortExpensesByLatest(filterByMonth(allExpenses, month)).slice(0, limit),
+    [allExpenses, month, limit],
   )
   const currency = useSettingsStore((s) => s.currency)
   const { iconFor } = useCategories()
@@ -42,7 +43,9 @@ export function RecentTransactions({ limit = 5 }) {
           </Link>
         </CardHeader>
         {expenses.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">No transactions yet. Add your first expense!</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            No transactions this month.
+          </p>
         ) : (
           <ul className="space-y-3">
             {expenses.map((e) => {

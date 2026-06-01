@@ -1,26 +1,19 @@
-import { useMemo } from 'react'
 import { Target } from 'lucide-react'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
-import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
-import { getMonthlyTotals } from '@/utils/calculations'
 import { formatCurrency } from '@/utils/formatters'
-import { format } from 'date-fns'
+import { parseISO, format } from 'date-fns'
 
-export function SavingsGoalCard() {
+export function SavingsGoalCard({ snapshot }) {
   const target = useSettingsStore((s) => s.savingsGoalTarget)
   const currency = useSettingsStore((s) => s.currency)
-  const expenses = useExpenseStore((s) => s.expenses)
-  const month = format(new Date(), 'yyyy-MM')
-
-  const saved = useMemo(() => {
-    const { income, expense } = getMonthlyTotals(expenses, month)
-    return Math.max(0, income - expense)
-  }, [expenses, month])
+  const { monthStr, totalBalance, carryForward } = snapshot
+  const monthLabel = format(parseISO(`${monthStr}-01`), 'MMMM')
+  const saved = totalBalance
 
   if (!target || target <= 0) return null
 
-  const pct = Math.min(100, Math.round((saved / target) * 100))
+  const pct = Math.min(100, Math.max(0, Math.round((saved / target) * 100)))
 
   return (
     <Card>
@@ -34,7 +27,7 @@ export function SavingsGoalCard() {
             {formatCurrency(saved, currency)}
           </p>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            of {formatCurrency(target, currency)} this month
+            of {formatCurrency(target, currency)} goal · {monthLabel}
           </p>
         </div>
         <span className="text-2xl font-bold text-accent">{pct}%</span>
