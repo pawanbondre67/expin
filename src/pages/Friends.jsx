@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Input, Label } from '@/components/ui/input'
-import { FriendCard } from '@/components/friends/FriendCard'
+import { SortableFriendList } from '@/components/friends/SortableFriendList'
 import { GroupSplitModal } from '@/components/friends/GroupSplitModal'
 import { ImportContactsModal } from '@/components/friends/ImportContactsModal'
 import { useFriends } from '@/hooks/useFriends'
@@ -13,6 +13,7 @@ import { useFriendStore } from '@/store/friendStore'
 export function Friends() {
   const { balances } = useFriends()
   const addFriend = useFriendStore((s) => s.addFriend)
+  const reorderFriends = useFriendStore((s) => s.reorderFriends)
   const [open, setOpen] = useState(false)
   const [contactsOpen, setContactsOpen] = useState(false)
   const [splitOpen, setSplitOpen] = useState(false)
@@ -67,11 +68,7 @@ export function Friends() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {balances.map(({ friend, balance }) => (
-            <FriendCard key={friend.id} friend={friend} balance={balance} />
-          ))}
-        </div>
+        <SortableFriendList items={balances} onReorder={reorderFriends} />
       )}
 
       <Dialog open={open} onClose={() => setOpen(false)} title="Add person">
