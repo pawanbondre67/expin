@@ -38,6 +38,24 @@ export const useFriendStore = create(
         return get().friends.some((f) => f.name.trim().toLowerCase() === n)
       },
 
+      reorderFriends: (fromIndex, toIndex) => {
+        if (fromIndex === toIndex) return
+        set((state) => {
+          const friends = [...state.friends]
+          if (
+            fromIndex < 0 ||
+            toIndex < 0 ||
+            fromIndex >= friends.length ||
+            toIndex >= friends.length
+          ) {
+            return state
+          }
+          const [moved] = friends.splice(fromIndex, 1)
+          friends.splice(toIndex, 0, moved)
+          return { friends }
+        })
+      },
+
       addFriend: (data) => {
         const phone = data.phone || ''
         if (phone && get().hasFriendWithPhone(phone)) {
