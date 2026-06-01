@@ -81,8 +81,26 @@ h4 {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
+/* Money page: extra room so content clears the FAB stack on the right */
+@media (max-width: 1023px) {
+  .page-shell-fab {
+    padding-bottom: calc(5.5rem + 7.5rem + env(safe-area-inset-bottom) + 0.5rem);
+  }
+}
+
+/* Floating buttons above bottom tab bar (mobile) */
+@media (max-width: 1023px) {
+  .mobile-fab-bottom {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom) + 0.5rem);
+  }
+}
+
 @media (min-width: 1024px) {
   .page-shell {
+    padding-bottom: 2rem;
+  }
+
+  .page-shell-fab {
     padding-bottom: 2rem;
   }
 }

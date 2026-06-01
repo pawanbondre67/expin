@@ -114,7 +114,7 @@ export function ImportContactsModal({ open, onClose }) {
       return
     }
     const { added, skipped } = addFriendsFromContacts(toAdd)
-    toast.success(`Added ${added} friend(s)${skipped ? `, ${skipped} skipped` : ''}`)
+    toast.success(`Added ${added} person(s)${skipped ? `, ${skipped} skipped` : ''}`)
     handleClose()
   }
 
@@ -173,7 +173,7 @@ export function ImportContactsModal({ open, onClose }) {
             </Button>
           )}
 
-          <p className="text-center text-xs text-slate-500">or</p>
+          <p className="text-center text-xs text-slate-500 dark:text-slate-400">or</p>
 
           <input
             ref={fileRef}
@@ -211,7 +211,7 @@ export function ImportContactsModal({ open, onClose }) {
             >
               {selected.size === contacts.length ? 'Deselect all' : 'Select all'}
             </button>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               {selected.size} of {contacts.length}
             </span>
           </div>
@@ -225,7 +225,7 @@ export function ImportContactsModal({ open, onClose }) {
                     'flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors',
                     selected.has(i)
                       ? 'border-accent bg-accent/10'
-                      : 'border-slate-200 dark:border-slate-700',
+                      : 'border-slate-200 bg-transparent dark:border-slate-700',
                   )}
                 >
                   <span
@@ -233,15 +233,15 @@ export function ImportContactsModal({ open, onClose }) {
                       'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
                       selected.has(i)
                         ? 'bg-accent text-white'
-                        : 'bg-slate-100 dark:bg-slate-800',
+                        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
                     )}
                   >
                     {c.avatar}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{c.name}</p>
+                    <p className="truncate font-medium text-slate-900 dark:text-white">{c.name}</p>
                     {c.phone && (
-                      <p className="truncate text-xs text-slate-500">{c.phone}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">{c.phone}</p>
                     )}
                   </div>
                 </button>
@@ -254,7 +254,7 @@ export function ImportContactsModal({ open, onClose }) {
             size="lg"
             onClick={handleImport}
           >
-            Add {selected.size} friend{selected.size !== 1 ? 's' : ''}
+            Add {selected.size} person{selected.size !== 1 ? 's' : ''}
           </Button>
           <Button type="button" variant="ghost" className="w-full" onClick={reset}>
             Choose different contacts

@@ -29,7 +29,7 @@ export function GroupSplitModal({ open, onClose }) {
       return
     }
     if (selected.length === 0) {
-      toast.error('Select at least one friend')
+      toast.error('Select at least one person')
       return
     }
     const result = splitBill({
@@ -53,7 +53,7 @@ export function GroupSplitModal({ open, onClose }) {
     <Dialog open={open} onClose={onClose} title="Split group bill">
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          You paid the full amount. Each friend&apos;s share is recorded as
+          You paid the full amount. Each person&apos;s share is recorded as
           money they owe you.
         </p>
         <div>
@@ -92,7 +92,7 @@ export function GroupSplitModal({ open, onClose }) {
                   'flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium transition-colors',
                   selected.includes(f.id)
                     ? 'border-accent bg-accent/10 text-accent'
-                    : 'border-slate-200 dark:border-slate-700',
+                    : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200',
                 )}
               >
                 <span>{f.avatar}</span>
@@ -101,11 +101,11 @@ export function GroupSplitModal({ open, onClose }) {
             ))}
           </div>
           {friends.length === 0 && (
-            <p className="text-sm text-slate-500">Add friends first</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Add people first</p>
           )}
         </div>
         {total && selected.length > 0 && (
-          <p className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
+          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
             Each person pays:{' '}
             <strong>
               {(Number(total) / (selected.length + 1)).toFixed(2)}

@@ -45,9 +45,9 @@ export function FriendDetail() {
   if (!friend) {
     return (
       <div className="text-center">
-        <p className="text-slate-500">Friend not found.</p>
+        <p className="text-slate-500 dark:text-slate-400">Person not found.</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate('/friends')}>
-          Back to friends
+          Back to people
         </Button>
       </div>
     )
@@ -84,7 +84,7 @@ export function FriendDetail() {
       { forRecipient: true, upiId, payeeName: userName },
     )
     if (!friend.phone?.trim()) {
-      toast.error('Add this friend\'s phone number to share directly on WhatsApp')
+      toast.error('Add this person\'s phone number to share directly on WhatsApp')
       return
     }
     shareOnWhatsApp(text, friend.phone)
@@ -98,7 +98,7 @@ export function FriendDetail() {
 
       <Card className="text-center">
         <span className="text-5xl">{friend.avatar}</span>
-        <h2 className="mt-2 font-display text-2xl font-bold">{friend.name}</h2>
+        <h2 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white">{friend.name}</h2>
         {friend.phone && (
           <a
             href={`tel:${friend.phone.replace(/\s/g, '')}`}
@@ -124,7 +124,7 @@ export function FriendDetail() {
             'mt-3 font-display text-3xl font-bold',
             balance > 0 && 'text-income',
             balance < 0 && 'text-expense',
-            balance === 0 && 'text-slate-400',
+            balance === 0 && 'text-slate-400 dark:text-slate-500',
           )}
         >
           {balance === 0
@@ -144,7 +144,7 @@ export function FriendDetail() {
       </Card>
 
       <div>
-        <h3 className="mb-3 font-display text-lg font-semibold">Ledger</h3>
+        <h3 className="mb-3 font-display text-lg font-semibold text-slate-900 dark:text-white">Ledger</h3>
         <FriendLedger transactions={friendTransactions} friendName={friend.name} />
       </div>
 

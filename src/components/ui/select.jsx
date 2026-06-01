@@ -118,7 +118,7 @@ export function Select({
           className,
         )}
       >
-        <span className={cn('min-w-0 truncate', !selected && 'text-slate-400')}>
+        <span className={cn('min-w-0 truncate', !selected && 'text-slate-400 dark:text-slate-500')}>
           {selected?.label ?? placeholder}
         </span>
         <ChevronDown
@@ -145,6 +145,7 @@ export function Select({
           >
             {options.map((option) => {
               const isSelected = option.value === String(value ?? '')
+              const isAction = option.value.startsWith('__') && option.value.endsWith('__')
               return (
                 <li key={option.value} role="presentation">
                   <button
@@ -155,9 +156,13 @@ export function Select({
                     onClick={() => pick(option.value)}
                     className={cn(
                       'flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                      isSelected
+                      isAction &&
+                        'sticky bottom-0 border-t border-slate-200 font-medium text-accent dark:border-slate-700',
+                      isSelected && !isAction
                         ? 'bg-accent/10 font-medium text-accent'
-                        : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/60',
+                        : !isAction &&
+                            'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/60',
+                      isAction && 'hover:bg-accent/10',
                     )}
                   >
                     <span className="min-w-0 truncate">{option.label}</span>

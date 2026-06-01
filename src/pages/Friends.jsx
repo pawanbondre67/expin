@@ -28,7 +28,7 @@ export function Friends() {
     }
     const friend = addFriend({ name, avatar, phone })
     if (!friend) {
-      toast.error('Friend with this number already exists')
+      toast.error('Person with this number already exists')
       return
     }
     toast.success(`${name} added`)
@@ -62,8 +62,8 @@ export function Friends() {
 
       {balances.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 py-16 text-center dark:border-slate-700">
-          <p className="text-slate-500">
-            No friends yet. Add manually or import from your phone contacts.
+          <p className="text-slate-500 dark:text-slate-400">
+            No people yet. Add manually or import from your phone contacts.
           </p>
         </div>
       ) : (
@@ -74,7 +74,7 @@ export function Friends() {
         </div>
       )}
 
-      <Dialog open={open} onClose={() => setOpen(false)} title="Add Friend">
+      <Dialog open={open} onClose={() => setOpen(false)} title="Add person">
         <form onSubmit={handleAdd} className="space-y-4">
           <div>
             <Label>Name</Label>
@@ -104,7 +104,7 @@ export function Friends() {
             />
           </div>
           <Button type="submit" className="w-full touch-target" size="lg">
-            Add Friend
+            Add person
           </Button>
         </form>
       </Dialog>

@@ -5,7 +5,7 @@ export const CATEGORIES = [
   'Travel',
   'Bills',
   'Shopping',
-  'Friend',
+  'People',
   'Other',
 ]
 
@@ -14,7 +14,7 @@ export const CATEGORY_ICONS = {
   Travel: '✈️',
   Bills: '📄',
   Shopping: '🛍️',
-  Friend: '🤝',
+  People: '🤝',
   Other: '📦',
 }
 

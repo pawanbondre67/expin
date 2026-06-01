@@ -5,6 +5,7 @@ import { getNetBalance } from '@/utils/calculations'
 import { useExpenseStore } from './expenseStore'
 import { randomEmoji } from '@/utils/formatters'
 import { normalizePhone } from '@/utils/contacts'
+import { coerceCategoryName, PEOPLE_CATEGORY } from '@/utils/categories'
 
 const TRACKED_MONEY_TYPES = ['expense', 'income', 'recovery', 'gift']
 
@@ -123,6 +124,7 @@ export const useFriendStore = create(
 
         const numAmount = Number(amount)
         const moneyType = options.moneyType ?? defaultMoneyType(type)
+        const category = coerceCategoryName(options.category, PEOPLE_CATEGORY)
         let expenseId = null
 
         if (TRACKED_MONEY_TYPES.includes(moneyType)) {
@@ -135,7 +137,7 @@ export const useFriendStore = create(
           const expense = useExpenseStore.getState().addExpense({
             type: expenseTypeForMoneyType(moneyType),
             amount: numAmount,
-            category: 'Friend',
+            category,
             note: note || defaultNote,
             date,
             linkedFriendId: friendId,
@@ -152,6 +154,7 @@ export const useFriendStore = create(
           date,
           expenseId,
           moneyType,
+          category: TRACKED_MONEY_TYPES.includes(moneyType) ? category : null,
           createdAt: Date.now(),
         }
 
@@ -175,7 +178,7 @@ export const useFriendStore = create(
         }))
       },
 
-      updateTransaction: (id, { amount, note, date, moneyType }) => {
+      updateTransaction: (id, { amount, note, date, moneyType, category }) => {
         const transaction = get().transactions.find((t) => t.id === id)
         if (!transaction) return null
 
@@ -183,6 +186,10 @@ export const useFriendStore = create(
         const numAmount = Number(amount)
         const expenseStore = useExpenseStore.getState()
         let expenseId = transaction.expenseId
+        const expenseCategory = coerceCategoryName(
+          category ?? transaction.category,
+          PEOPLE_CATEGORY,
+        )
         const expenseNote =
           note ||
           (moneyType === 'gift'
@@ -199,13 +206,13 @@ export const useFriendStore = create(
               amount: numAmount,
               note: expenseNote,
               date,
-              category: 'Friend',
+              category: expenseCategory,
             })
           } else {
             const expense = expenseStore.addExpense({
               type: expenseType,
               amount: numAmount,
-              category: 'Friend',
+              category: expenseCategory,
               note: expenseNote,
               date,
               linkedFriendId: transaction.friendId,
@@ -227,6 +234,9 @@ export const useFriendStore = create(
                   date,
                   expenseId,
                   moneyType,
+                  category: TRACKED_MONEY_TYPES.includes(moneyType)
+                    ? expenseCategory
+                    : null,
                 }
               : t,
           ),
@@ -269,6 +279,15 @@ export const useFriendStore = create(
           .transactions.filter((t) => t.friendId === friendId)
           .sort((a, b) => b.createdAt - a.createdAt),
 
+      renameCategoryInTransactions: (oldName, newName) => {
+        if (oldName === newName) return
+        set((state) => ({
+          transactions: state.transactions.map((t) =>
+            t.category === oldName ? { ...t, category: newName } : t,
+          ),
+        }))
+      },
+
       clearAll: () => set({ friends: [], transactions: [] }),
 
       importData: (friends, transactions) => set({ friends, transactions }),
@@ -285,7 +304,7 @@ export const useFriendStore = create(
         expenseStore.addExpense({
           type: 'expense',
           amount: total,
-          category: 'Friend',
+          category: PEOPLE_CATEGORY,
           note: note || `Group split (${friends.length + 1} people)`,
           date,
         })

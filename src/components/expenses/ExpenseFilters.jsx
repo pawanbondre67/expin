@@ -1,14 +1,12 @@
 import { Search } from 'lucide-react'
 import { Input, Select } from '@/components/ui/input'
-import { useCategories } from '@/hooks/useCategories'
+import { CategorySelect } from '@/components/categories/CategorySelect'
 
 export function ExpenseFilters({ filters, onChange }) {
-  const { categoryNames } = useCategories()
-
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
         <Input
           className="pl-9"
           placeholder="Search…"
@@ -27,18 +25,12 @@ export function ExpenseFilters({ filters, onChange }) {
           <option value="recovery">Recovery</option>
           <option value="income">Income</option>
         </Select>
-        <Select
+        <CategorySelect
           title="Category"
+          allowAll
           value={filters.category}
           onChange={(e) => onChange({ ...filters, category: e.target.value })}
-        >
-          <option value="all">All categories</option>
-          {categoryNames.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </Select>
+        />
       </div>
     </div>
   )

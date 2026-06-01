@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils'
 const variants = {
   default: 'bg-accent text-white hover:bg-indigo-600 shadow-sm',
   outline:
-    'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
-  ghost: 'text-slate-600 hover:bg-slate-100',
+    'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700',
+  ghost: 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
   income: 'bg-income text-white hover:bg-emerald-600',
   expense: 'bg-expense text-white hover:bg-rose-600',
   gift: 'bg-amber-500 text-white hover:bg-amber-600',

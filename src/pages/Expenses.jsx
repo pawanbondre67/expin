@@ -95,8 +95,23 @@ export function Expenses() {
         </Button>
       </div>
 
-      <RecurringSection />
-      <ExpenseList expenses={expenses} />
+      {/* <RecurringSection /> */}
+
+      <div className="space-y-2">
+        {expenses.length > 0 && (
+          <div className="flex items-baseline justify-between gap-2 px-0.5">
+            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+              Transactions
+            </h2>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {expenses.length} {expenses.length === 1 ? 'item' : 'items'}
+            </span>
+          </div>
+        )}
+        <div className="max-h-[min(26rem,52vh)] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]">
+          <ExpenseList expenses={expenses} />
+        </div>
+      </div>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
@@ -147,7 +162,7 @@ export function Expenses() {
                     <span className="truncate font-medium text-slate-900 dark:text-white">
                       {item.name}
                     </span>
-                    <span className="shrink-0 text-slate-400">
+                    <span className="shrink-0 text-slate-400 dark:text-slate-500">
                       {item.count} {item.count === 1 ? 'txn' : 'txns'}
                     </span>
                   </span>
@@ -159,7 +174,7 @@ export function Expenses() {
             </ul>
           </>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             No category data yet. Add expenses or create a custom category.
           </p>
         )}
@@ -186,7 +201,7 @@ export function Expenses() {
         onExtracted={(data) => openModal('expense', data)}
       />
 
-      <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex flex-col gap-2 lg:hidden">
+      <div className="mobile-fab-bottom fixed right-4 z-30 flex flex-col gap-2 lg:hidden">
         <Button
           size="icon"
           variant="outline"

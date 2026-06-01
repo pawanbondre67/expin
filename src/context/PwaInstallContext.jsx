@@ -39,7 +39,7 @@ export function PwaInstallProvider({ children }) {
   const android = isAndroidDevice()
 
   const openPrompt = useCallback(() => {
-    if (installed || isDismissedRecently()) return
+    if (installed) return
     setShowPrompt(true)
   }, [installed])
 
@@ -97,16 +97,19 @@ export function PwaInstallProvider({ children }) {
 
   const install = useCallback(async () => {
     const deferred = getDeferredInstallPrompt()
-    if (!deferred) return false
+    if (!deferred) {
+      setCanInstall(false)
+      return false
+    }
 
     await deferred.prompt()
     const { outcome } = await deferred.userChoice
     clearDeferredInstallPrompt()
     setCanInstall(false)
-    setShowPrompt(false)
 
     if (outcome === 'accepted') {
       setInstalled(true)
+      setShowPrompt(false)
       return true
     }
     markDismissed()

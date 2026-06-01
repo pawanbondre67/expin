@@ -3,8 +3,8 @@ import toast from 'react-hot-toast'
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
+import { CategorySelect } from '@/components/categories/CategorySelect'
 import { useExpenseStore } from '@/store/expenseStore'
-import { useCategories } from '@/hooks/useCategories'
 import { todayISO } from '@/utils/formatters'
 
 export function AddExpenseModal({
@@ -16,7 +16,6 @@ export function AddExpenseModal({
 }) {
   const addExpense = useExpenseStore((s) => s.addExpense)
   const updateExpense = useExpenseStore((s) => s.updateExpense)
-  const { categoryNames } = useCategories()
   const [type, setType] = useState(defaultType)
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState('Food')
@@ -78,7 +77,7 @@ export function AddExpenseModal({
       <form onSubmit={handleSubmit} className="space-y-4">
         {isRecoveryEdit ? (
           <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-            Friend repayment — reduces monthly expenses. Change type from the friend
+            Person repayment — reduces monthly expenses. Change type from the people
             ledger.
           </p>
         ) : (
@@ -114,17 +113,11 @@ export function AddExpenseModal({
         </div>
         <div>
           <Label>Category</Label>
-          <Select
+          <CategorySelect
             title="Category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-          >
-            {categoryNames.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
+          />
         </div>
         <div>
           <Label>Date</Label>

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 const links = [
   { to: '/', icon: LayoutDashboard, label: 'Home' },
   { to: '/expenses', icon: Receipt, label: 'Money' },
-  { to: '/friends', icon: Users, label: 'Friends' },
+  { to: '/friends', icon: Users, label: 'People' },
   { to: '/settings', icon: Settings, label: 'Settings' },
 ]
 

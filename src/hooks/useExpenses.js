@@ -25,7 +25,7 @@ export function useExpenses(filters = {}) {
       list = list.filter(
         (e) =>
           e.note?.toLowerCase().includes(q) ||
-          e.category?.toLowerCase().includes(q),
+          String(e.category ?? '').toLowerCase().includes(q),
       )
     }
     if (filters.dateFrom) {

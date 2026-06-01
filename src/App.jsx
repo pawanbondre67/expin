@@ -12,6 +12,13 @@ import { Settings } from '@/pages/Settings'
 import { useTheme } from '@/hooks/useTheme'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useRecurringStore } from '@/store/recurringStore'
+import { useExpenseStore } from '@/store/expenseStore'
+import {
+  migrateExpenseCategories,
+  migrateFriendTransactionCategories,
+} from '@/utils/categories'
+import { useFriendStore } from '@/store/friendStore'
+import { APP_VERSION } from '@/utils/appVersion'
 import { PwaInstallProvider } from '@/context/PwaInstallContext'
 import { ConfirmProvider } from '@/context/ConfirmContext'
 import { PwaPrompts } from '@/components/pwa/PwaPrompts'
@@ -28,6 +35,26 @@ function AppBootstrap() {
     const created = useRecurringStore.getState().processDueItems()
     if (created > 0) {
       toast.success(`Added ${created} recurring transaction(s)`)
+    }
+
+    const expenses = useExpenseStore.getState().expenses
+    const migratedExpenses = migrateExpenseCategories(expenses)
+    if (migratedExpenses !== expenses) {
+      useExpenseStore.getState().importExpenses(migratedExpenses)
+    }
+
+    const transactions = useFriendStore.getState().transactions
+    const migratedTransactions = migrateFriendTransactionCategories(transactions)
+    if (migratedTransactions !== transactions) {
+      useFriendStore.setState({ transactions: migratedTransactions })
+    }
+
+    const { lastSeenAppVersion, setLastSeenAppVersion } = useSettingsStore.getState()
+    if (lastSeenAppVersion && lastSeenAppVersion !== APP_VERSION) {
+      toast.success(`Updated to v${APP_VERSION}`)
+    }
+    if (lastSeenAppVersion !== APP_VERSION) {
+      setLastSeenAppVersion(APP_VERSION)
     }
   }, [])
 
