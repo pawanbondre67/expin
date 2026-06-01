@@ -12,9 +12,12 @@ import { ExpenseFilters } from '@/components/expenses/ExpenseFilters'
 import { ExpenseList } from '@/components/expenses/ExpenseList'
 import { AddCustomCategoryModal } from '@/components/categories/AddCustomCategoryModal'
 import { useExpenses } from '@/hooks/useExpenses'
+import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
+import { MonthPicker } from '@/components/dashboard/MonthPicker'
 import { formatCurrency } from '@/utils/formatters'
 import { exportToCSV } from '@/utils/calculations'
+import { getCurrentMonthStr } from '@/utils/monthlyBalance'
 
 const COLORS = ['#6366F1', '#10B981', '#F43F5E', '#F59E0B', '#8B5CF6', '#64748B']
 
@@ -43,6 +46,7 @@ export function Expenses() {
     search: '',
     type: 'all',
     category: 'all',
+    month: getCurrentMonthStr(),
   })
   const [modalOpen, setModalOpen] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
@@ -50,7 +54,8 @@ export function Expenses() {
   const [prefill, setPrefill] = useState(null)
   const [categoryModalOpen, setCategoryModalOpen] = useState(false)
   const currency = useSettingsStore((s) => s.currency)
-  const { expenses, categoryBreakdown } = useExpenses(filters)
+  const allExpenses = useExpenseStore((s) => s.expenses)
+  const { expenses, categoryBreakdown, viewMonth } = useExpenses(filters)
 
   const openModal = (type, data = null) => {
     setModalType(type)
@@ -64,7 +69,7 @@ export function Expenses() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `expin-export-${Date.now()}.csv`
+    a.download = `expin-export-${viewMonth}.csv`
     a.click()
     URL.revokeObjectURL(url)
     toast.success('CSV exported')
@@ -72,6 +77,11 @@ export function Expenses() {
 
   return (
     <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden">
+      <MonthPicker
+        month={filters.month}
+        onMonthChange={(month) => setFilters((f) => ({ ...f, month }))}
+        expenses={allExpenses}
+      />
       <ExpenseFilters filters={filters} onChange={setFilters} />
 
       <div className="flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

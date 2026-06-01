@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
-import { format } from 'date-fns'
-import { getMonthlyTotals } from '@/utils/calculations'
+import { useMemo, useState } from 'react'
+import { getMonthSnapshot, getCurrentMonthStr } from '@/utils/monthlyBalance'
+import { MonthPicker } from '@/components/dashboard/MonthPicker'
 import { SummaryCards } from '@/components/dashboard/SummaryCards'
 import { RecentTransactions } from '@/components/dashboard/RecentTransactions'
 import { FriendBalanceStrip } from '@/components/dashboard/FriendBalanceStrip'
@@ -10,21 +10,31 @@ import { SavingsGoalCard } from '@/components/dashboard/SavingsGoalCard'
 import { useExpenseStore } from '@/store/expenseStore'
 
 export function Dashboard() {
-  const currentMonth = format(new Date(), 'yyyy-MM')
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthStr)
   const expenses = useExpenseStore((s) => s.expenses)
-  const monthlyTotals = useMemo(
-    () => getMonthlyTotals(expenses, currentMonth),
-    [expenses, currentMonth],
+  const snapshot = useMemo(
+    () => getMonthSnapshot(expenses, selectedMonth),
+    [expenses, selectedMonth],
   )
+  const isCurrentMonth = selectedMonth === getCurrentMonthStr()
 
   return (
     <div className="space-y-4 lg:space-y-6">
-      <BudgetAlert />
-      <SummaryCards monthlyTotals={monthlyTotals} />
-      <WeeklyReport />
-      <SavingsGoalCard />
+      <MonthPicker
+        month={selectedMonth}
+        onMonthChange={setSelectedMonth}
+        expenses={expenses}
+      />
+      <BudgetAlert month={selectedMonth} />
+      <SummaryCards snapshot={snapshot} />
+      {isCurrentMonth ? (
+        <WeeklyReport />
+      ) : (
+        <WeeklyReport month={selectedMonth} variant="month" />
+      )}
+      <SavingsGoalCard snapshot={snapshot} />
       <FriendBalanceStrip />
-      <RecentTransactions />
+      <RecentTransactions month={selectedMonth} />
     </div>
   )
 }

@@ -1,19 +1,21 @@
 import { useMemo } from 'react'
-import { format } from 'date-fns'
 import { useExpenseStore } from '@/store/expenseStore'
 import {
+  filterByMonth,
   getCategoryBreakdown,
   getDailyTotals,
   getMonthlyTotals,
   sortExpensesByLatest,
 } from '@/utils/calculations'
+import { getCurrentMonthStr } from '@/utils/monthlyBalance'
 
 export function useExpenses(filters = {}) {
   const expenses = useExpenseStore((s) => s.expenses)
-  const currentMonth = format(new Date(), 'yyyy-MM')
+  const currentMonth = getCurrentMonthStr()
+  const viewMonth = filters.month || currentMonth
 
   const filtered = useMemo(() => {
-    let list = [...expenses]
+    let list = filterByMonth(expenses, viewMonth)
     if (filters.type && filters.type !== 'all') {
       list = list.filter((e) => e.type === filters.type)
     }
@@ -35,15 +37,15 @@ export function useExpenses(filters = {}) {
       list = list.filter((e) => e.date <= filters.dateTo)
     }
     return sortExpensesByLatest(list)
-  }, [expenses, filters])
+  }, [expenses, filters, viewMonth])
 
   const monthlyTotals = useMemo(
-    () => getMonthlyTotals(expenses, currentMonth),
-    [expenses, currentMonth],
+    () => getMonthlyTotals(expenses, viewMonth),
+    [expenses, viewMonth],
   )
   const dailyTotals = useMemo(
-    () => getDailyTotals(expenses, currentMonth),
-    [expenses, currentMonth],
+    () => getDailyTotals(expenses, viewMonth),
+    [expenses, viewMonth],
   )
   const categoryBreakdown = useMemo(
     () => getCategoryBreakdown(filtered),
@@ -57,5 +59,6 @@ export function useExpenses(filters = {}) {
     dailyTotals,
     categoryBreakdown,
     currentMonth,
+    viewMonth,
   }
 }
