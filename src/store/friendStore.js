@@ -17,7 +17,7 @@ function expenseTypeForMoneyType(moneyType) {
 
 function defaultMoneyType(type) {
   if (type === 'gave') return 'expense'
-  if (type === 'got') return 'recovery'
+  if (type === 'got') return 'expense'
   return 'none'
 }
 
@@ -151,7 +151,9 @@ export const useFriendStore = create(
               ? `Gift to ${friend.name}`
               : type === 'gave'
                 ? `Gave to ${friend.name}`
-                : `Got from ${friend.name}`
+                : moneyType === 'expense'
+                  ? `${friend.name} paid my share`
+                  : `Got from ${friend.name}`
           const expense = useExpenseStore.getState().addExpense({
             type: expenseTypeForMoneyType(moneyType),
             amount: numAmount,
@@ -161,6 +163,8 @@ export const useFriendStore = create(
             linkedFriendId: friendId,
           })
           expenseId = expense.id
+        } else if (options.ledgerExpenseId) {
+          expenseId = options.ledgerExpenseId
         }
 
         const transaction = {
@@ -183,17 +187,32 @@ export const useFriendStore = create(
         return transaction
       },
 
+      /** Remove People rows linked to a Money expense (called when deleting from Money). */
+      purgeTransactionsForExpense: (expenseId) => {
+        if (!expenseId) return
+        set((state) => ({
+          transactions: state.transactions.filter((t) => t.expenseId !== expenseId),
+        }))
+      },
+
       deleteTransaction: (id) => {
         const transaction = get().transactions.find((t) => t.id === id)
         if (!transaction) return
 
-        if (transaction.expenseId) {
-          useExpenseStore.getState().deleteExpense(transaction.expenseId)
-        }
+        const linkedExpenseId = transaction.expenseId
 
         set((state) => ({
           transactions: state.transactions.filter((t) => t.id !== id),
         }))
+
+        if (linkedExpenseId) {
+          const stillLinked = get().transactions.some(
+            (t) => t.expenseId === linkedExpenseId,
+          )
+          if (!stillLinked) {
+            useExpenseStore.getState().deleteExpense(linkedExpenseId)
+          }
+        }
       },
 
       updateTransaction: (id, { amount, note, date, moneyType, category }) => {
@@ -214,7 +233,9 @@ export const useFriendStore = create(
             ? `Gift to ${friend?.name}`
             : transaction.type === 'gave'
               ? `Gave to ${friend?.name}`
-              : `Got from ${friend?.name}`)
+              : moneyType === 'expense'
+                ? `${friend?.name} paid my share`
+                : `Got from ${friend?.name}`)
 
         if (TRACKED_MONEY_TYPES.includes(moneyType)) {
           const expenseType = expenseTypeForMoneyType(moneyType)
@@ -310,34 +331,83 @@ export const useFriendStore = create(
 
       importData: (friends, transactions) => set({ friends, transactions }),
 
-      /** Split a bill: you paid total; each friend owes an equal share */
-      splitBill: ({ totalAmount, friendIds, note, date }) => {
-        const friends = get().friends.filter((f) => friendIds.includes(f.id))
-        if (!friends.length) return null
+      /**
+       * Split bill with custom shares.
+       * @param {{ friendId: string, amount: number }[]} splits — per-friend owed amounts
+       */
+      splitBill: ({ totalAmount, note, date, category, myShare, splits }) => {
+        if (!splits?.length) return null
 
         const total = Number(totalAmount)
-        const share = Math.round((total / (friends.length + 1)) * 100) / 100
+        const myAmount = Math.round(Number(myShare) * 100) / 100
+        const normalized = splits.map((s) => ({
+          friendId: s.friendId,
+          amount: Math.round(Number(s.amount) * 100) / 100,
+        }))
+        const lentTotal = Math.round(
+          normalized.reduce((sum, s) => sum + s.amount, 0) * 100,
+        ) / 100
+
+        if (
+          myAmount < 0 ||
+          normalized.some((s) => s.amount <= 0) ||
+          Math.abs(myAmount + lentTotal - total) > 0.01
+        ) {
+          return null
+        }
+
+        const friends = normalized
+          .map((s) => {
+            const friend = get().friends.find((f) => f.id === s.friendId)
+            return friend ? { friend, amount: s.amount } : null
+          })
+          .filter(Boolean)
+
+        if (friends.length !== normalized.length) return null
+
+        const headCount = friends.length + 1
+        const expenseCategory = coerceCategoryName(category, 'Food')
         const expenseStore = useExpenseStore.getState()
+        const baseNote = note?.trim() || ''
 
         expenseStore.addExpense({
           type: 'expense',
-          amount: total,
-          category: PEOPLE_CATEGORY,
-          note: note || `Group split (${friends.length + 1} people)`,
+          amount: myAmount,
+          category: expenseCategory,
+          note:
+            baseNote ||
+            `My share — group split (${headCount} people, ${total} total)`,
           date,
         })
 
-        friends.forEach((friend) => {
+        let lentExpenseId = null
+        if (lentTotal > 0) {
+          const names = friends.map(({ friend }) => friend.name).join(', ')
+          const lentExpense = expenseStore.addExpense({
+            type: 'expense',
+            amount: lentTotal,
+            category: PEOPLE_CATEGORY,
+            note:
+              baseNote
+                ? `${baseNote} — lent (${friends.length} people: ${names})`
+                : `Lent — group split (${friends.length} people: ${names})`,
+            date,
+          })
+          lentExpenseId = lentExpense.id
+        }
+
+        friends.forEach(({ friend, amount }) => {
           get().addTransaction(
             friend.id,
             'gave',
-            share,
-            note || `Their share — group split`,
+            amount,
+            baseNote || `Their share — group split`,
             date,
+            { moneyType: 'none', ledgerExpenseId: lentExpenseId },
           )
         })
 
-        return { share, count: friends.length + 1 }
+        return { myShare: myAmount, lentTotal, count: headCount, total }
       },
     }),
     { name: 'expin-friends' },

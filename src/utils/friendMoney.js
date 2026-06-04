@@ -16,12 +16,19 @@ export function getFriendLedgerEntryStyle(transaction) {
     }
   }
   if (transaction.type === 'got') {
+    if (transaction.moneyType === 'expense') {
+      return {
+        sign: '−',
+        className: 'text-expense',
+        tag: 'My share',
+      }
+    }
     return {
       sign: '+',
       className: 'text-income',
       tag:
         transaction.moneyType === 'recovery'
-          ? 'Recovery'
+          ? 'Repayment'
           : transaction.moneyType === 'income'
             ? 'Income'
             : null,

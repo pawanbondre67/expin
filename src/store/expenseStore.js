@@ -6,6 +6,7 @@ import {
   getDailyTotals,
   getMonthlyTotals,
 } from '@/utils/calculations'
+import { useFriendStore } from './friendStore'
 
 export const useExpenseStore = create(
   persist(
@@ -28,6 +29,7 @@ export const useExpenseStore = create(
       },
 
       deleteExpense: (id) => {
+        useFriendStore.getState().purgeTransactionsForExpense(id)
         set((state) => ({
           expenses: state.expenses.filter((e) => e.id !== id),
         }))
