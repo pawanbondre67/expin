@@ -20,7 +20,8 @@ function resolveMoneyType(transaction) {
     .expenses.find((e) => e.id === transaction.expenseId)
   if (expense?.type === 'recovery') return 'recovery'
   if (transaction.moneyType === 'gift') return 'gift'
-  if (expense?.type === 'expense' && transaction.type === 'gave') return 'expense'
+  if (expense?.type === 'expense') return 'expense'
+  if (expense?.type === 'income') return 'income'
   return expense?.type || 'none'
 }
 

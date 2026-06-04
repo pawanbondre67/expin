@@ -48,6 +48,33 @@ export function getBalanceLabel(netBalance) {
   return { text: 'Settled up', color: 'muted' }
 }
 
+/** Sum owed to you vs you owe across all people (gifts excluded from balances). */
+export function getPeopleNetSummary(friends, transactions) {
+  let owedToYou = 0
+  let youOwe = 0
+  let owingCount = 0
+  let owedCount = 0
+
+  for (const friend of friends) {
+    const balance = getNetBalance(transactions, friend.id)
+    if (balance > 0) {
+      owedToYou += balance
+      owingCount += 1
+    } else if (balance < 0) {
+      youOwe += Math.abs(balance)
+      owedCount += 1
+    }
+  }
+
+  return {
+    owedToYou,
+    youOwe,
+    net: owedToYou - youOwe,
+    owingCount,
+    owedCount,
+  }
+}
+
 export function filterByMonth(expenses, monthStr) {
   return expenses.filter((e) => e.date?.startsWith(monthStr))
 }

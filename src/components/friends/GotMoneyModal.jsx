@@ -16,7 +16,7 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
   const [date, setDate] = useState(todayISO())
-  const [moneyType, setMoneyType] = useState('recovery')
+  const [moneyType, setMoneyType] = useState('expense')
   const [category, setCategory] = useState(DEFAULT_LEDGER_CATEGORY)
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
     setAmount('')
     setNote('')
     setDate(todayISO())
-    setMoneyType('recovery')
+    setMoneyType('expense')
     setCategory(DEFAULT_LEDGER_CATEGORY)
   }, [open])
 
@@ -59,7 +59,7 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
         <div>
           <Label>Note</Label>
           <Textarea
-            placeholder="Repayment, split, etc."
+            placeholder="Paid my share, split, etc."
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />

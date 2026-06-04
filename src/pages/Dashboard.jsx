@@ -27,9 +27,7 @@ export function Dashboard() {
       />
       <BudgetAlert month={selectedMonth} />
       <SummaryCards snapshot={snapshot} />
-      {isCurrentMonth ? (
-        <WeeklyReport />
-      ) : (
+      {!isCurrentMonth && (
         <WeeklyReport month={selectedMonth} variant="month" />
       )}
       <SavingsGoalCard snapshot={snapshot} />

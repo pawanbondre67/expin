@@ -8,22 +8,22 @@ export function MoneyTrackToggle({ value, onChange, flow = 'gave' }) {
       <div>
         <Label>Track in Money as</Label>
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-          Recovery lowers monthly expenses; Income is for real earnings.
+          My share adds to your spending when they paid your part. Repayment is when they return a loan.
         </p>
-        <div className="mt-1.5 grid grid-cols-3 gap-2">
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
           <Button
             type="button"
-            variant={value === 'none' ? 'default' : 'outline'}
-            onClick={() => onChange('none')}
+            variant={value === 'expense' ? 'expense' : 'outline'}
+            onClick={() => onChange('expense')}
           >
-            Skip
+            My share
           </Button>
           <Button
             type="button"
             variant={value === 'recovery' ? 'income' : 'outline'}
             onClick={() => onChange('recovery')}
           >
-            Recovery
+            Repayment
           </Button>
           <Button
             type="button"
@@ -31,6 +31,13 @@ export function MoneyTrackToggle({ value, onChange, flow = 'gave' }) {
             onClick={() => onChange('income')}
           >
             Income
+          </Button>
+          <Button
+            type="button"
+            variant={value === 'none' ? 'default' : 'outline'}
+            onClick={() => onChange('none')}
+          >
+            Skip
           </Button>
         </div>
       </div>
@@ -41,16 +48,9 @@ export function MoneyTrackToggle({ value, onChange, flow = 'gave' }) {
     <div>
       <Label>Track in Money as</Label>
       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-        Lend can be recovered; Gift is spent for good (not in recovery requests).
+        Lend appears in Money and can be recovered. Gift is spent for good.
       </p>
       <div className="mt-1.5 grid grid-cols-3 gap-2">
-        <Button
-          type="button"
-          variant={value === 'none' ? 'default' : 'outline'}
-          onClick={() => onChange('none')}
-        >
-          Skip
-        </Button>
         <Button
           type="button"
           variant={value === 'expense' ? 'expense' : 'outline'}
@@ -64,6 +64,13 @@ export function MoneyTrackToggle({ value, onChange, flow = 'gave' }) {
           onClick={() => onChange('gift')}
         >
           Gift
+        </Button>
+        <Button
+          type="button"
+          variant={value === 'none' ? 'default' : 'outline'}
+          onClick={() => onChange('none')}
+        >
+          Skip
         </Button>
       </div>
     </div>
