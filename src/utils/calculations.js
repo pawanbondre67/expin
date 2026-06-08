@@ -113,21 +113,63 @@ export function getDailyTotals(expenses, monthStr) {
   })
 }
 
-export function getCategoryBreakdown(expenses) {
+/** @param {'expense' | 'income' | 'recovery'} type */
+export function getCategoryBreakdown(expenses, type = 'expense') {
   const map = {}
   expenses
-    .filter((e) => e.type === 'expense')
+    .filter((e) => e.type === type)
     .forEach((e) => {
       const key = coerceCategoryName(e.category, PEOPLE_CATEGORY)
       if (!map[key]) map[key] = { value: 0, count: 0 }
       map[key].value += Number(e.amount)
       map[key].count += 1
     })
-  return Object.entries(map).map(([name, { value, count }]) => ({
+  const items = Object.entries(map).map(([name, { value, count }]) => ({
     name,
     value,
     count,
   }))
+  return enrichCategoryPercents(items)
+}
+
+function enrichCategoryPercents(items) {
+  const total = items.reduce((sum, item) => sum + item.value, 0)
+  return items
+    .map((item) => ({
+      ...item,
+      percent: total > 0 ? (item.value / total) * 100 : 0,
+    }))
+    .sort((a, b) => b.value - a.value)
+}
+
+function previousMonthStr(monthStr) {
+  const [y, m] = monthStr.split('-').map(Number)
+  const date = new Date(y, m - 2, 1)
+  return format(date, 'yyyy-MM')
+}
+
+/**
+ * Category totals for `monthStr` with month-over-month change.
+ * @param {'expense' | 'income'} type
+ */
+export function getCategoryComparison(expenses, monthStr, type = 'expense') {
+  const current = getCategoryBreakdown(filterByMonth(expenses, monthStr), type)
+  const previous = getCategoryBreakdown(
+    filterByMonth(expenses, previousMonthStr(monthStr)),
+    type,
+  )
+  const prevByName = Object.fromEntries(previous.map((p) => [p.name, p.value]))
+
+  return current.map((item) => {
+    const previousValue = prevByName[item.name] ?? 0
+    let deltaPercent = 0
+    if (previousValue > 0) {
+      deltaPercent = Math.round(((item.value - previousValue) / previousValue) * 100)
+    } else if (item.value > 0) {
+      deltaPercent = 100
+    }
+    return { ...item, previousValue, deltaPercent }
+  })
 }
 
 export function getSavingsPercent(income, expense) {

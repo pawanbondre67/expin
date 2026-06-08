@@ -47,9 +47,18 @@ export function useExpenses(filters = {}) {
     () => getDailyTotals(expenses, viewMonth),
     [expenses, viewMonth],
   )
+  const breakdownType =
+    filters.breakdownType ??
+    (filters.type === 'income' ? 'income' : 'expense')
+
+  const monthlyForBreakdown = useMemo(
+    () => filterByMonth(expenses, viewMonth),
+    [expenses, viewMonth],
+  )
+
   const categoryBreakdown = useMemo(
-    () => getCategoryBreakdown(filtered),
-    [filtered],
+    () => getCategoryBreakdown(monthlyForBreakdown, breakdownType),
+    [monthlyForBreakdown, breakdownType],
   )
 
   return {
@@ -58,6 +67,7 @@ export function useExpenses(filters = {}) {
     monthlyTotals,
     dailyTotals,
     categoryBreakdown,
+    breakdownType,
     currentMonth,
     viewMonth,
   }

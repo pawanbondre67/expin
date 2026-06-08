@@ -6,6 +6,7 @@ import { Layout } from '@/components/layout/Layout'
 import { PinLock } from '@/components/auth/PinLock'
 import { Dashboard } from '@/pages/Dashboard'
 import { Expenses } from '@/pages/Expenses'
+import { Report } from '@/pages/Report'
 import { Friends } from '@/pages/Friends'
 import { FriendDetail } from '@/pages/FriendDetail'
 import { Settings } from '@/pages/Settings'
@@ -21,6 +22,7 @@ import { useFriendStore } from '@/store/friendStore'
 import { APP_VERSION } from '@/utils/appVersion'
 import { PwaInstallProvider } from '@/context/PwaInstallContext'
 import { ConfirmProvider } from '@/context/ConfirmContext'
+import { AddTransactionProvider } from '@/context/AddTransactionContext'
 import { PwaPrompts } from '@/components/pwa/PwaPrompts'
 
 function AppBootstrap() {
@@ -66,25 +68,28 @@ export default function App() {
     <PwaInstallProvider>
       <ConfirmProvider>
         <BrowserRouter>
-          <AppBootstrap />
-          <PwaPrompts />
-          <PinLock />
-          <Toaster
-            position="top-center"
-            toastOptions={{
-              duration: 2500,
-              className: 'dark:!bg-slate-800 dark:!text-white',
-            }}
-          />
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="expenses" element={<Expenses />} />
-              <Route path="friends" element={<Friends />} />
-              <Route path="friends/:id" element={<FriendDetail />} />
-              <Route path="settings" element={<Settings />} />
-            </Route>
-          </Routes>
+          <AddTransactionProvider>
+            <AppBootstrap />
+            <PwaPrompts />
+            <PinLock />
+            <Toaster
+              position="top-center"
+              toastOptions={{
+                duration: 2500,
+                className: 'dark:!bg-slate-800 dark:!text-white',
+              }}
+            />
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<Dashboard />} />
+                <Route path="report" element={<Report />} />
+                <Route path="expenses" element={<Expenses />} />
+                <Route path="friends" element={<Friends />} />
+                <Route path="friends/:id" element={<FriendDetail />} />
+                <Route path="settings" element={<Settings />} />
+              </Route>
+            </Routes>
+          </AddTransactionProvider>
         </BrowserRouter>
       </ConfirmProvider>
     </PwaInstallProvider>

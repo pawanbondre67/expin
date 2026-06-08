@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import {
+  BarChart3,
   LayoutDashboard,
   Receipt,
   Users,
@@ -12,8 +13,9 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { cn } from '@/lib/utils'
 
 const links = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/expenses', icon: Receipt, label: 'Expenses' },
+  { to: '/', icon: LayoutDashboard, label: 'Home' },
+  { to: '/report', icon: BarChart3, label: 'Report' },
+  { to: '/expenses', icon: Receipt, label: 'Transactions' },
   { to: '/friends', icon: Users, label: 'People' },
   { to: '/settings', icon: Settings, label: 'Settings' },
 ]

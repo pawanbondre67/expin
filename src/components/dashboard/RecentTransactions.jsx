@@ -36,7 +36,7 @@ export function RecentTransactions({ month, limit = 5 }) {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent Transactions</CardTitle>
           <Link
-            to="/expenses"
+            to={`/expenses?month=${month}`}
             className="flex items-center gap-1 text-sm font-medium text-accent hover:underline"
           >
             View all <ArrowRight className="h-4 w-4" />
@@ -47,13 +47,13 @@ export function RecentTransactions({ month, limit = 5 }) {
             No transactions this month.
           </p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-2">
             {expenses.map((e) => {
               const style = getExpenseAmountStyle(e.type)
               return (
               <li
                 key={e.id}
-                className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 last:border-0 last:pb-0 dark:border-slate-800"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 px-3 py-3 dark:border-slate-800 dark:bg-slate-800/40"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-lg dark:bg-slate-800">

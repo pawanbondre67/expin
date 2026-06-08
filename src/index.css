@@ -18,6 +18,20 @@
   --color-expense: #f43f5e;
   --color-surface: #f1f5f9;
   --color-card: rgba(255, 255, 255, 0.92);
+  --nav-height: 3.25rem;
+  --fab-size: 4.75rem;
+  --fab-lift: calc(var(--fab-size) / 2);
+  --fab-offset-y: 0.375rem;
+  --fab-notch-gap: 0.35rem;
+  --fab-notch-radius: calc(var(--fab-size) / 2 + var(--fab-notch-gap));
+  --fab-notch-width: calc(var(--fab-notch-radius) * 2);
+  --gradient-hero: linear-gradient(
+    135deg,
+    #4f46e5 0%,
+    #6366f1 40%,
+    #8b5cf6 75%,
+    #a855f7 100%
+  );
 }
 
 * {
@@ -78,20 +92,21 @@ h4 {
 
 /* Mobile-first page shell */
 .page-shell {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
 }
 
-/* Money page: extra room so content clears the FAB stack on the right */
-@media (max-width: 1023px) {
-  .page-shell-fab {
-    padding-bottom: calc(5.5rem + 7.5rem + env(safe-area-inset-bottom) + 0.5rem);
-  }
+.page-shell-nav-fab {
+  padding-bottom: calc(
+    var(--nav-height) + var(--fab-notch-radius) + env(safe-area-inset-bottom) + 0.5rem
+  );
 }
 
 /* Floating buttons above bottom tab bar (mobile) */
 @media (max-width: 1023px) {
   .mobile-fab-bottom {
-    bottom: calc(5.5rem + env(safe-area-inset-bottom) + 0.5rem);
+    bottom: calc(
+      var(--nav-height) + var(--fab-notch-radius) + env(safe-area-inset-bottom) + 0.5rem
+    );
   }
 }
 
@@ -100,7 +115,7 @@ h4 {
     padding-bottom: 2rem;
   }
 
-  .page-shell-fab {
+  .page-shell-nav-fab {
     padding-bottom: 2rem;
   }
 }
@@ -109,3 +124,8 @@ h4 {
   min-height: 44px;
   min-width: 44px;
 }
+
+.bg-hero-gradient {
+  background: var(--gradient-hero);
+}
+
