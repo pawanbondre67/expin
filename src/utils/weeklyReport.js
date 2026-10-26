@@ -5,7 +5,7 @@ import {
   startOfWeek,
   subWeeks,
 } from 'date-fns'
-import { getMoneyTotals } from './calculations'
+import { filterMainMoneyEntries, getMoneyTotals } from './calculations'
 
 export function getWeeklyReport(expenses, weekOffset = 0) {
   const ref = subWeeks(new Date(), weekOffset)
@@ -14,7 +14,7 @@ export function getWeeklyReport(expenses, weekOffset = 0) {
   const startKey = format(start, 'yyyy-MM-dd')
   const endKey = format(end, 'yyyy-MM-dd')
 
-  const weekExpenses = expenses.filter(
+  const weekExpenses = filterMainMoneyEntries(expenses).filter(
     (e) => e.date >= startKey && e.date <= endKey,
   )
 

@@ -1,5 +1,8 @@
 import { format, parseISO, subMonths } from 'date-fns'
-import { getMonthlyTotals } from '@/utils/calculations'
+import {
+  filterMainMoneyEntries,
+  getMonthlyTotals,
+} from '@/utils/calculations'
 
 /** Net income − expenses for one month (can be negative). */
 export function getMonthNet(expenses, monthStr) {
@@ -37,7 +40,7 @@ export function getMonthSnapshot(expenses, monthStr) {
 /** Unique yyyy-MM from expenses, sorted ascending. */
 export function getMonthsWithTransactions(expenses) {
   const set = new Set()
-  for (const e of expenses) {
+  for (const e of filterMainMoneyEntries(expenses)) {
     if (e.date?.length >= 7) set.add(e.date.slice(0, 7))
   }
   return [...set].sort()

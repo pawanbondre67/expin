@@ -8,7 +8,11 @@ import { AddExpenseModal } from '@/components/expenses/AddExpenseModal'
 import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { formatCurrency, formatShortDate } from '@/utils/formatters'
-import { filterByMonth, sortExpensesByLatest } from '@/utils/calculations'
+import {
+  filterByMonth,
+  filterMainMoneyEntries,
+  sortExpensesByLatest,
+} from '@/utils/calculations'
 import { useCategories } from '@/hooks/useCategories'
 import { getExpenseAmountStyle } from '@/utils/expenseDisplay'
 import { cn } from '@/lib/utils'
@@ -17,7 +21,9 @@ export function RecentTransactions({ month, limit = 5 }) {
   const allExpenses = useExpenseStore((s) => s.expenses)
   const expenses = useMemo(
     () =>
-      sortExpensesByLatest(filterByMonth(allExpenses, month)).slice(0, limit),
+      sortExpensesByLatest(
+        filterByMonth(filterMainMoneyEntries(allExpenses), month),
+      ).slice(0, limit),
     [allExpenses, month, limit],
   )
   const currency = useSettingsStore((s) => s.currency)

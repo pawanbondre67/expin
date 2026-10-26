@@ -4,7 +4,6 @@ import {
   Receipt,
   Users,
   Settings,
-  Wallet,
   Moon,
   Sun,
 } from 'lucide-react'
@@ -26,9 +25,12 @@ export function Sidebar() {
   return (
     <aside className="hidden w-64 shrink-0 flex-col bg-sidebar text-white lg:flex">
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent">
-          <Wallet className="h-5 w-5" />
-        </div>
+        <img
+          src="/favicon.svg"
+          alt=""
+          className="h-10 w-10 rounded-xl"
+          aria-hidden="true"
+        />
         <div>
           <p className="font-display text-lg font-bold">Expin</p>
           <p className="text-xs text-slate-400">Expense Tracker</p>

@@ -3,11 +3,13 @@ import { getNetBalance } from '@/utils/calculations'
 import { filterRecoverableTransactions } from '@/utils/friendMoney'
 import { useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { ArrowLeft, CheckCircle, Share2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle, Pencil, Share2, Trash2 } from 'lucide-react'
 import { buildLedgerShareText, shareOnWhatsApp } from '@/utils/whatsapp'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Dialog } from '@/components/ui/dialog'
+import { Input, Label } from '@/components/ui/input'
 import { FriendLedger } from '@/components/friends/FriendLedger'
 import { GaveMoneyModal } from '@/components/friends/GaveMoneyModal'
 import { GotMoneyModal } from '@/components/friends/GotMoneyModal'
@@ -36,11 +38,15 @@ export function FriendDetail() {
     [transactions, id],
   )
   const settleFriend = useFriendStore((s) => s.settleFriend)
+  const updateFriendName = useFriendStore((s) => s.updateFriendName)
+  const deleteFriend = useFriendStore((s) => s.deleteFriend)
   const currency = useSettingsStore((s) => s.currency)
   const upiId = useSettingsStore((s) => s.upiId)
   const userName = useSettingsStore((s) => s.userName)
   const [gaveOpen, setGaveOpen] = useState(false)
   const [gotOpen, setGotOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [editedName, setEditedName] = useState('')
 
   if (!friend) {
     return (
@@ -90,6 +96,34 @@ export function FriendDetail() {
     shareOnWhatsApp(text, friend.phone)
   }
 
+  const handleSaveName = (event) => {
+    event.preventDefault()
+    if (!editedName.trim()) {
+      toast.error('Enter a name')
+      return
+    }
+    if (!updateFriendName(id, editedName)) {
+      toast.error('Could not update this person')
+      return
+    }
+    toast.success('Name updated')
+    setEditOpen(false)
+  }
+
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: 'Delete person?',
+      message: `Delete ${friend.name}, their People ledger, and linked Money entries? This cannot be undone.`,
+      confirmLabel: 'Delete person',
+      cancelLabel: 'Cancel',
+      destructive: true,
+    })
+    if (!ok) return
+    deleteFriend(id)
+    toast.success(`${friend.name} deleted`)
+    navigate('/friends', { replace: true })
+  }
+
   return (
     <div className="space-y-6 pb-28">
       <Button variant="ghost" onClick={() => navigate('/friends')} className="-ml-2">
@@ -97,7 +131,30 @@ export function FriendDetail() {
       </Button>
 
       <Card className="text-center">
-        <span className="text-5xl">{friend.avatar}</span>
+        <div className="flex items-center justify-center gap-3">
+          <span className="text-5xl">{friend.avatar}</span>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => {
+              setEditedName(friend.name)
+              setEditOpen(true)
+            }}
+            aria-label={`Edit ${friend.name}`}
+            title="Edit name"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handleDelete}
+            aria-label={`Delete ${friend.name}`}
+            title="Delete person"
+          >
+            <Trash2 className="h-4 w-4 text-expense" />
+          </Button>
+        </div>
         <h2 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white">{friend.name}</h2>
         {friend.phone && (
           <a
@@ -179,6 +236,36 @@ export function FriendDetail() {
         friendId={id}
         friendName={friend.name}
       />
+      <Dialog
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Edit person name"
+      >
+        <form onSubmit={handleSaveName} className="space-y-4">
+          <div>
+            <Label>Name</Label>
+            <Input
+              value={editedName}
+              onChange={(event) => setEditedName(event.target.value)}
+              autoFocus
+              required
+            />
+          </div>
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={() => setEditOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" className="flex-1">
+              Save name
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   )
 }

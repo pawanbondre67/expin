@@ -4,10 +4,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/input'
 import { MoneyTrackToggle } from '@/components/friends/MoneyTrackToggle'
-import {
-  DEFAULT_LEDGER_CATEGORY,
-  TransactionCategorySelect,
-} from '@/components/friends/TransactionCategorySelect'
+import { TransactionCategorySelect } from '@/components/friends/TransactionCategorySelect'
 import { useFriendStore } from '@/store/friendStore'
 import { todayISO } from '@/utils/formatters'
 
@@ -17,7 +14,6 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
   const [note, setNote] = useState('')
   const [date, setDate] = useState(todayISO())
   const [moneyType, setMoneyType] = useState('expense')
-  const [category, setCategory] = useState(DEFAULT_LEDGER_CATEGORY)
 
   useEffect(() => {
     if (!open) return
@@ -25,7 +21,6 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
     setNote('')
     setDate(todayISO())
     setMoneyType('expense')
-    setCategory(DEFAULT_LEDGER_CATEGORY)
   }, [open])
 
   const handleSubmit = (e) => {
@@ -34,7 +29,7 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
       toast.error('Enter a valid amount')
       return
     }
-    addTransaction(friendId, 'got', amount, note, date, { moneyType, category })
+    addTransaction(friendId, 'got', amount, note, date, { moneyType })
     toast.success(`Recorded payment from ${friendName}`)
     onClose()
   }
@@ -65,11 +60,7 @@ export function GotMoneyModal({ open, onClose, friendId, friendName }) {
           />
         </div>
         <MoneyTrackToggle flow="got" value={moneyType} onChange={setMoneyType} />
-        <TransactionCategorySelect
-          value={category}
-          onChange={setCategory}
-          disabled={moneyType === 'none'}
-        />
+        <TransactionCategorySelect disabled={moneyType === 'none'} />
         <Button type="submit" variant="income" className="w-full touch-target" size="lg">
           Save — You Got
         </Button>

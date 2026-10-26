@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useExpenseStore } from '@/store/expenseStore'
 import {
+  filterMainMoneyEntries,
   filterByMonth,
   getCategoryBreakdown,
   getDailyTotals,
@@ -15,7 +16,7 @@ export function useExpenses(filters = {}) {
   const viewMonth = filters.month || currentMonth
 
   const filtered = useMemo(() => {
-    let list = filterByMonth(expenses, viewMonth)
+    let list = filterByMonth(filterMainMoneyEntries(expenses), viewMonth)
     if (filters.type && filters.type !== 'all') {
       list = list.filter((e) => e.type === filters.type)
     }
@@ -54,7 +55,7 @@ export function useExpenses(filters = {}) {
 
   return {
     expenses: filtered,
-    allExpenses: expenses,
+    allExpenses: filterMainMoneyEntries(expenses),
     monthlyTotals,
     dailyTotals,
     categoryBreakdown,

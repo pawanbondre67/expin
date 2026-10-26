@@ -4,13 +4,9 @@ import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/input'
 import { MoneyTrackToggle } from '@/components/friends/MoneyTrackToggle'
-import {
-  DEFAULT_LEDGER_CATEGORY,
-  TransactionCategorySelect,
-} from '@/components/friends/TransactionCategorySelect'
+import { TransactionCategorySelect } from '@/components/friends/TransactionCategorySelect'
 import { useFriendStore } from '@/store/friendStore'
 import { useExpenseStore } from '@/store/expenseStore'
-import { PEOPLE_CATEGORY, coerceCategoryName } from '@/utils/categories'
 
 function resolveMoneyType(transaction) {
   if (transaction.moneyType) return transaction.moneyType
@@ -25,21 +21,6 @@ function resolveMoneyType(transaction) {
   return expense?.type || 'none'
 }
 
-function resolveCategory(transaction) {
-  if (transaction.category) {
-    return coerceCategoryName(transaction.category, PEOPLE_CATEGORY)
-  }
-  if (transaction.expenseId) {
-    const expense = useExpenseStore
-      .getState()
-      .expenses.find((e) => e.id === transaction.expenseId)
-    if (expense?.category) {
-      return coerceCategoryName(expense.category, PEOPLE_CATEGORY)
-    }
-  }
-  return PEOPLE_CATEGORY
-}
-
 export function EditFriendTransactionModal({
   open,
   onClose,
@@ -51,7 +32,6 @@ export function EditFriendTransactionModal({
   const [note, setNote] = useState('')
   const [date, setDate] = useState('')
   const [moneyType, setMoneyType] = useState('none')
-  const [category, setCategory] = useState(DEFAULT_LEDGER_CATEGORY)
 
   useEffect(() => {
     if (!open || !transaction) return
@@ -59,7 +39,6 @@ export function EditFriendTransactionModal({
     setNote(transaction.note || '')
     setDate(transaction.date || '')
     setMoneyType(resolveMoneyType(transaction))
-    setCategory(resolveCategory(transaction))
   }, [open, transaction])
 
   if (!transaction) return null
@@ -70,7 +49,7 @@ export function EditFriendTransactionModal({
       toast.error('Enter a valid amount')
       return
     }
-    updateTransaction(transaction.id, { amount, note, date, moneyType, category })
+    updateTransaction(transaction.id, { amount, note, date, moneyType })
     toast.success('Transaction updated')
     onClose()
   }
@@ -103,11 +82,7 @@ export function EditFriendTransactionModal({
           value={moneyType}
           onChange={setMoneyType}
         />
-        <TransactionCategorySelect
-          value={category}
-          onChange={setCategory}
-          disabled={moneyType === 'none'}
-        />
+        <TransactionCategorySelect disabled={moneyType === 'none'} />
         <Button
           type="submit"
           variant={transaction.type === 'got' ? 'income' : 'expense'}

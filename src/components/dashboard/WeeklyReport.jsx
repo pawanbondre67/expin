@@ -5,7 +5,11 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { useExpenseStore } from '@/store/expenseStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { getWeeklyReport } from '@/utils/weeklyReport'
-import { filterByMonth, getMoneyTotals } from '@/utils/calculations'
+import {
+  filterByMonth,
+  filterMainMoneyEntries,
+  getMoneyTotals,
+} from '@/utils/calculations'
 import { formatCurrency } from '@/utils/formatters'
 import { cn } from '@/lib/utils'
 
@@ -14,7 +18,7 @@ export function WeeklyReport({ month, variant = 'week' }) {
   const currency = useSettingsStore((s) => s.currency)
   const report = useMemo(() => {
     if (variant === 'month' && month) {
-      const monthly = filterByMonth(expenses, month)
+      const monthly = filterMainMoneyEntries(filterByMonth(expenses, month))
       const { income, expense, balance } = getMoneyTotals(monthly)
       return {
         label: format(parseISO(`${month}-01`), 'MMMM yyyy'),

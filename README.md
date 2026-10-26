@@ -2,7 +2,7 @@
 
 Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily money, who owes whom, and back up to your own Google Drive — no server required for core use.
 
-**Version:** 1.0.1 · shown in **Settings** footer
+**Version:** 2.1.1 · shown in **Settings** footer
 
 ---
 
@@ -48,7 +48,7 @@ Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily
 | Category breakdown pie chart | ✅ | Scrollable list + chart below |
 | CSV export | ✅ | Money page |
 | Confirmation before delete | ✅ | Confirm dialog |
-| **Recovery** type (person repayments) | ✅ | Lowers expenses, not income |
+| **Recovery** type (person repayments) | ✅ | People-ledger only; excluded from Money totals |
 | Recurring expenses (rent, subs, …) | 🚧 | Engine exists; UI hidden on Money page |
 | Receipt scan → auto-fill amount | 🚧 | Camera FAB; API key UI optional |
 | Budget per category | 📋 | |
@@ -63,15 +63,16 @@ Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily
 | Add person (name, phone, emoji avatar) | ✅ | |
 | Import from phone contacts | ✅ | Device picker (HTTPS) or `.vcf` |
 | **You gave** / **You got** ledger | ✅ | Per-person detail page |
-| **Lend** → tracked as expense (recoverable) | ✅ | Syncs to Money |
-| **Gift** → spent, not recoverable | ✅ | Excluded from WhatsApp recovery |
-| **Recovery** / **Income** on “You got” | ✅ | Recovery reduces monthly spend |
+| **Lend** → tracked as recoverable | ✅ | People ledger only; excluded from Money totals and reports |
+| **Gift** → spent, not recoverable | ✅ | People ledger only; excluded from Money totals |
+| **Recovery** / **Income** on “You got” | ✅ | Recorded in People, not main Money income/expense |
 | Ledger-only (skip Money sync) | ✅ | “Skip” on money type |
-| Category on gave/got (syncs to Money) | ✅ | |
+| People transaction category | ✅ | Fixed to People; ordinary Money entries keep normal categories |
+| Edit person name / delete person | ✅ | Delete confirms and removes their ledger and linked Money entries |
 | Edit / clear ledger entries | ✅ | |
 | Settle up (clear balance) | ✅ | With confirmation |
 | WhatsApp share — ledger + payment ask | ✅ | Polite text + UPI details; no deep links |
-| Split group bill (you paid, split share) | ✅ | |
+| Split group bill (you paid, split share) | ✅ | Your share stays a normal Money expense; others stay in People |
 | Net balance (owes you / you owe) | ✅ | Dashboard + person cards |
 | Payment reminders / due dates | 📋 | |
 | Activity summary by category | 📋 | Was prototyped; not shipped |

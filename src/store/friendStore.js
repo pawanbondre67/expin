@@ -9,6 +9,13 @@ import { coerceCategoryName, PEOPLE_CATEGORY } from '@/utils/categories'
 
 const TRACKED_MONEY_TYPES = ['expense', 'income', 'recovery', 'gift']
 
+function normalizePeopleTransaction(transaction) {
+  return TRACKED_MONEY_TYPES.includes(transaction.moneyType) ||
+    transaction.category != null
+    ? { ...transaction, category: PEOPLE_CATEGORY }
+    : transaction
+}
+
 function expenseTypeForMoneyType(moneyType) {
   if (moneyType === 'recovery') return 'recovery'
   if (moneyType === 'gift') return 'expense'
@@ -73,6 +80,18 @@ export const useFriendStore = create(
         return friend
       },
 
+      updateFriendName: (id, name) => {
+        const trimmedName = name.trim()
+        if (!trimmedName) return null
+        const friend = get().friends.find((f) => f.id === id)
+        if (!friend) return null
+        const updatedFriend = { ...friend, name: trimmedName }
+        set((state) => ({
+          friends: state.friends.map((f) => (f.id === id ? updatedFriend : f)),
+        }))
+        return updatedFriend
+      },
+
       addFriendsFromContacts: (contacts) => {
         let added = 0
         let skipped = 0
@@ -126,14 +145,39 @@ export const useFriendStore = create(
       },
 
       deleteFriend: (id) => {
+        const friendTransactions = get().transactions.filter(
+          (t) => t.friendId === id,
+        )
         set((state) => ({
           friends: state.friends.filter((f) => f.id !== id),
           transactions: state.transactions.filter((t) => t.friendId !== id),
         }))
         const expenseStore = useExpenseStore.getState()
-        expenseStore.expenses
+        const directlyLinkedExpenses = expenseStore.expenses
           .filter((e) => e.linkedFriendId === id)
-          .forEach((e) => expenseStore.deleteExpense(e.id))
+        const directlyLinkedIds = new Set(directlyLinkedExpenses.map((e) => e.id))
+        directlyLinkedExpenses.forEach((e) => expenseStore.deleteExpense(e.id))
+
+        const sharedExpenseIds = new Set(
+          friendTransactions
+            .map((t) => t.expenseId)
+            .filter((expenseId) => expenseId && !directlyLinkedIds.has(expenseId)),
+        )
+        for (const expenseId of sharedExpenseIds) {
+          const remainingTransactions = get().transactions.filter(
+            (t) => t.expenseId === expenseId,
+          )
+          if (remainingTransactions.length === 0) {
+            expenseStore.deleteExpense(expenseId)
+          } else {
+            expenseStore.updateExpense(expenseId, {
+              amount: remainingTransactions.reduce(
+                (sum, transaction) => sum + Number(transaction.amount),
+                0,
+              ),
+            })
+          }
+        }
       },
 
       addTransaction: (friendId, type, amount, note, date, options = {}) => {
@@ -142,7 +186,7 @@ export const useFriendStore = create(
 
         const numAmount = Number(amount)
         const moneyType = options.moneyType ?? defaultMoneyType(type)
-        const category = coerceCategoryName(options.category, PEOPLE_CATEGORY)
+        const category = PEOPLE_CATEGORY
         let expenseId = null
 
         if (TRACKED_MONEY_TYPES.includes(moneyType)) {
@@ -215,7 +259,7 @@ export const useFriendStore = create(
         }
       },
 
-      updateTransaction: (id, { amount, note, date, moneyType, category }) => {
+      updateTransaction: (id, { amount, note, date, moneyType }) => {
         const transaction = get().transactions.find((t) => t.id === id)
         if (!transaction) return null
 
@@ -223,10 +267,7 @@ export const useFriendStore = create(
         const numAmount = Number(amount)
         const expenseStore = useExpenseStore.getState()
         let expenseId = transaction.expenseId
-        const expenseCategory = coerceCategoryName(
-          category ?? transaction.category,
-          PEOPLE_CATEGORY,
-        )
+        const expenseCategory = PEOPLE_CATEGORY
         const expenseNote =
           note ||
           (moneyType === 'gift'
@@ -322,14 +363,17 @@ export const useFriendStore = create(
         if (oldName === newName) return
         set((state) => ({
           transactions: state.transactions.map((t) =>
-            t.category === oldName ? { ...t, category: newName } : t,
+            t.category === oldName && t.category !== PEOPLE_CATEGORY
+              ? { ...t, category: newName }
+              : t,
           ),
         }))
       },
 
       clearAll: () => set({ friends: [], transactions: [] }),
 
-      importData: (friends, transactions) => set({ friends, transactions }),
+      importData: (friends, transactions) =>
+        set({ friends, transactions: transactions.map(normalizePeopleTransaction) }),
 
       /**
        * Split bill with custom shares.
@@ -387,6 +431,7 @@ export const useFriendStore = create(
             type: 'expense',
             amount: lentTotal,
             category: PEOPLE_CATEGORY,
+            linkedPeople: true,
             note:
               baseNote
                 ? `${baseNote} — lent (${friends.length} people: ${names})`
@@ -410,6 +455,17 @@ export const useFriendStore = create(
         return { myShare: myAmount, lentTotal, count: headCount, total }
       },
     }),
-    { name: 'expin-friends' },
+    {
+      name: 'expin-friends',
+      merge: (persistedState, currentState) => {
+        const merged = { ...currentState, ...persistedState }
+        return {
+          ...merged,
+          transactions: Array.isArray(merged.transactions)
+            ? merged.transactions.map(normalizePeopleTransaction)
+            : [],
+        }
+      },
+    },
   ),
 )

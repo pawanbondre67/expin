@@ -1,24 +1,18 @@
 import { Label } from '@/components/ui/input'
-import { CategorySelect } from '@/components/categories/CategorySelect'
-import { coerceCategoryName, PEOPLE_CATEGORY } from '@/utils/categories'
+import { PEOPLE_CATEGORY } from '@/utils/categories'
 
-export function TransactionCategorySelect({ value, onChange, disabled }) {
+export function TransactionCategorySelect({ disabled }) {
   if (disabled) return null
-
-  const categoryValue = coerceCategoryName(value, PEOPLE_CATEGORY)
 
   return (
     <div>
       <Label>Category</Label>
-      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-        Shown on the Money page when this entry is synced.
+      <div className="mt-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
+        🤝 {PEOPLE_CATEGORY}
+      </div>
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        People transactions stay separate from your regular Money income and expenses.
       </p>
-      <CategorySelect
-        className="mt-1.5"
-        title="Category"
-        value={categoryValue}
-        onChange={(e) => onChange(e.target.value)}
-      />
     </div>
   )
 }

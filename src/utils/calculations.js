@@ -13,11 +13,22 @@ export function sumByType(expenses, type) {
     .reduce((sum, e) => sum + Number(e.amount), 0)
 }
 
+export function isPeopleMoneyEntry(expense) {
+  if (expense?.linkedFriendId || expense?.linkedPeople === true) return true
+  if (expense?.linkedPeople === false) return false
+  return coerceCategoryName(expense?.category, '') === PEOPLE_CATEGORY
+}
+
+export function filterMainMoneyEntries(expenses) {
+  return expenses.filter((expense) => !isPeopleMoneyEntry(expense))
+}
+
 /** Income, gross expenses, recoveries (repayments), and net figures for a list. */
 export function getMoneyTotals(expenses) {
-  const income = sumByType(expenses, 'income')
-  const expenseGross = sumByType(expenses, 'expense')
-  const recovery = sumByType(expenses, 'recovery')
+  const mainEntries = filterMainMoneyEntries(expenses)
+  const income = sumByType(mainEntries, 'income')
+  const expenseGross = sumByType(mainEntries, 'expense')
+  const recovery = sumByType(mainEntries, 'recovery')
   const expense = expenseGross - recovery
   return {
     income,
@@ -115,7 +126,7 @@ export function getDailyTotals(expenses, monthStr) {
 
 export function getCategoryBreakdown(expenses) {
   const map = {}
-  expenses
+  filterMainMoneyEntries(expenses)
     .filter((e) => e.type === 'expense')
     .forEach((e) => {
       const key = coerceCategoryName(e.category, PEOPLE_CATEGORY)

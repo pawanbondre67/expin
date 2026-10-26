@@ -1,10 +1,10 @@
 {
   "name": "expense-tracker",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "module",
   "scripts": {
-    "dev": "vite --host --port 5173",
+    "dev": "vite --host --port 5174",
     "dev:https": "cross-env VITE_HTTPS=1 vite --host --port 5173",
     "generate-icons": "node scripts/generate-pwa-icons.mjs",
     "prebuild": "node scripts/generate-pwa-icons.mjs",
