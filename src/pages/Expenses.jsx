@@ -81,6 +81,7 @@ export function Expenses() {
         month={filters.month}
         onMonthChange={(month) => setFilters((f) => ({ ...f, month }))}
         expenses={allExpenses}
+        allowFuture
       />
       <ExpenseFilters filters={filters} onChange={setFilters} />
 
