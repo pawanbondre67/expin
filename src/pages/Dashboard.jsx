@@ -24,6 +24,7 @@ export function Dashboard() {
         month={selectedMonth}
         onMonthChange={setSelectedMonth}
         expenses={expenses}
+        allowFuture
       />
       <BudgetAlert month={selectedMonth} />
       <SummaryCards snapshot={snapshot} />

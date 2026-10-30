@@ -7,16 +7,29 @@ import {
   shiftMonth,
 } from '@/utils/monthlyBalance'
 
-export function MonthPicker({ month, onMonthChange, expenses }) {
+export function MonthPicker({
+  month,
+  onMonthChange,
+  expenses,
+  allowFuture = false,
+}) {
   const current = getCurrentMonthStr()
-  const clamped = clampDashboardMonth(month, expenses)
+  const clamped = clampDashboardMonth(month, expenses, allowFuture)
   const label = format(parseISO(`${clamped}-01`), 'MMMM yyyy')
-  const atCurrent = clamped >= current
-  const prevMonth = clampDashboardMonth(shiftMonth(clamped, -1), expenses)
+  const atCurrent = !allowFuture && clamped >= current
+  const prevMonth = clampDashboardMonth(
+    shiftMonth(clamped, -1),
+    expenses,
+    allowFuture,
+  )
   const atEarliest = prevMonth === clamped
 
   const go = (delta) => {
-    const next = clampDashboardMonth(shiftMonth(clamped, delta), expenses)
+    const next = clampDashboardMonth(
+      shiftMonth(clamped, delta),
+      expenses,
+      allowFuture,
+    )
     onMonthChange(next)
   }
 

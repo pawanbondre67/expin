@@ -67,9 +67,9 @@ export function getCurrentMonthStr() {
   return format(new Date(), 'yyyy-MM')
 }
 
-export function clampDashboardMonth(monthStr, expenses) {
+export function clampDashboardMonth(monthStr, expenses, allowFuture = false) {
   const current = getCurrentMonthStr()
-  if (monthStr > current) return current
+  if (!allowFuture && monthStr > current) return current
   const months = listMonthsUpTo(current, expenses)
   if (months.length === 0) return current
   if (monthStr < months[0]) return months[0]
