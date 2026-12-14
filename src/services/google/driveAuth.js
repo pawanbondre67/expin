@@ -60,6 +60,16 @@ export function invalidateGoogleSession() {
 }
 
 function formatGoogleAuthError(response) {
+  if (
+    response.error === 'origin_mismatch' ||
+    response.error_description?.toLowerCase().includes('origin_mismatch')
+  ) {
+    return (
+      'Google Drive sign-in is not configured for this Android app. In Google Cloud, ' +
+      'open the Web OAuth client used by VITE_GOOGLE_CLIENT_ID and add https://localhost ' +
+      'to Authorized JavaScript origins, then try again.'
+    )
+  }
   if (response.error === 'access_denied') {
     return (
       'Google blocked sign-in: your app is in Testing mode. Add this Gmail under ' +

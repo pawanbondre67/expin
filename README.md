@@ -154,7 +154,7 @@ Detailed engineering checklist: **[PLAN.md](./PLAN.md)**
 ## Google Drive setup
 
 1. [Google Cloud Console](https://console.cloud.google.com/) → enable **Google Drive API**  
-2. **OAuth Web client** → Authorized JavaScript origins: `http://localhost:5173` + your deploy URL  
+2. **OAuth Web client** → Authorized JavaScript origins: `http://localhost:5173` + your deploy URL. For the Android APK, also add `https://localhost`
 3. Copy `.env.example` → `.env.local`:
 
 ```bash
@@ -169,6 +169,8 @@ VITE_BACKUP_SECRET=your-long-random-string-here
 ### Troubleshooting
 
 **`access_denied` / app not verified** — OAuth is in Testing mode. Add each Gmail under **OAuth consent screen → Test users**, and match **Authorized JavaScript origins** exactly.
+
+**`Error 400: origin_mismatch` in the Android app** — Capacitor serves the app at `https://localhost`. In Google Cloud Console → **APIs & Services → Credentials**, open the **Web application** OAuth client whose ID is configured as `VITE_GOOGLE_CLIENT_ID`, then add `https://localhost` under **Authorized JavaScript origins**. Save and retry Drive sign-in. Do not add a path or add this origin to the Android OAuth client.
 
 **Sign-in expired** — Tap sync again and sign in when Google prompts. Use **Sign out** in Drive settings if stuck.
 
