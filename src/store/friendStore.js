@@ -205,6 +205,9 @@ export const useFriendStore = create(
             note: note || defaultNote,
             date,
             linkedFriendId: friendId,
+            smsFingerprint: options.smsFingerprint || null,
+            smsFingerprints: options.smsFingerprints,
+            smsSources: options.smsSources,
           })
           expenseId = expense.id
         } else if (options.ledgerExpenseId) {

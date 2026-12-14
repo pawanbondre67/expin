@@ -3,7 +3,6 @@ import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { BottomNav } from './BottomNav'
 import { OfflineBanner } from '@/components/pwa/OfflineBanner'
-import { InstallFab } from '@/components/pwa/InstallFab'
 
 const titles = {
   '/': 'Dashboard',
@@ -43,7 +42,6 @@ export function Layout() {
           </div>
         </main>
         <BottomNav />
-        <InstallFab />
       </div>
     </div>
   )

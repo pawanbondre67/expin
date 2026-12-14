@@ -18,6 +18,7 @@ import { MonthPicker } from '@/components/dashboard/MonthPicker'
 import { formatCurrency } from '@/utils/formatters'
 import { exportToCSV } from '@/utils/calculations'
 import { getCurrentMonthStr } from '@/utils/monthlyBalance'
+import { BankSmsReviewQueue } from '@/components/expenses/BankSmsReviewQueue'
 
 const COLORS = ['#6366F1', '#10B981', '#F43F5E', '#F59E0B', '#8B5CF6', '#64748B']
 
@@ -77,6 +78,7 @@ export function Expenses() {
 
   return (
     <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden">
+      <BankSmsReviewQueue />
       <MonthPicker
         month={filters.month}
         onMonthChange={(month) => setFilters((f) => ({ ...f, month }))}

@@ -1,0 +1,8 @@
+{
+  "appId": "space.pawann.expin",
+  "appName": "Expin",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#6366f1"
+  }
+}

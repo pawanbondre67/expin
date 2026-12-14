@@ -35,6 +35,14 @@ export const useExpenseStore = create(
           date: data.date,
           linkedFriendId: data.linkedFriendId || null,
           linkedPeople: Boolean(data.linkedPeople || data.linkedFriendId),
+          source: data.source || 'manual',
+          smsFingerprint: data.smsFingerprint || null,
+          smsFingerprints: Array.isArray(data.smsFingerprints)
+            ? data.smsFingerprints
+            : data.smsFingerprint
+              ? [data.smsFingerprint]
+              : [],
+          smsSources: Array.isArray(data.smsSources) ? data.smsSources : [],
           createdAt: Date.now(),
         }
         set((state) => ({ expenses: [entry, ...state.expenses] }))

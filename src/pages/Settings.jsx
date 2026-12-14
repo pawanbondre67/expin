@@ -14,7 +14,9 @@ import { applyBackupPayload } from '@/utils/importBackup'
 import { useConfirm } from '@/context/ConfirmContext'
 import { GoogleDriveBackupCard } from '@/components/settings/GoogleDriveBackupCard'
 import { CustomCategoriesCard } from '@/components/categories/CustomCategoriesCard'
+import { BankSmsSettingsCard } from '@/components/settings/BankSmsSettingsCard'
 import { APP_NAME, APP_VERSION, formatAppVersion } from '@/utils/appVersion'
+import { BankSms, isBankSmsAvailable } from '@/native/bankSms'
 
 export function Settings() {
   const confirm = useConfirm()
@@ -126,15 +128,25 @@ export function Settings() {
     const driveWarning = lastDriveBackupAt
       ? ' Your Google Drive backup still has the previous data until you sync again. Do not tap Sync to Drive after clearing unless you want to wipe the cloud copy too.'
       : ''
+    const smsWarning = isBankSmsAvailable() ? ' and pending bank alerts' : ''
 
     const ok = await confirm({
       title: 'Delete all data?',
-      message: `Remove all expenses, people, and recurring items on this device? This cannot be undone.${driveWarning}`,
+      message: `Remove all expenses, people, recurring items${smsWarning} on this device? This cannot be undone.${driveWarning}`,
       confirmLabel: 'Delete all',
       cancelLabel: 'Cancel',
       destructive: true,
     })
     if (!ok) return
+
+    if (isBankSmsAvailable()) {
+      try {
+        await BankSms.clearInbox()
+      } catch {
+        toast.error('Could not clear captured bank alerts')
+        return
+      }
+    }
 
     clearExpenses()
     clearFriends()
@@ -203,6 +215,8 @@ export function Settings() {
           </div>
         </div>
       </Card>
+
+      <BankSmsSettingsCard />
 
       <Card>
         <CardHeader>
