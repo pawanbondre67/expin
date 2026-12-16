@@ -21,6 +21,9 @@ final class BankSmsStore {
     private static final String ENABLED = "enabled";
     private static final int MAX_SEEN_IDS = 1000;
     private static final int MAX_HISTORY_ITEMS = 300;
+    private static final int MAX_TEXT_ITEMS = 40;
+    private static final long TEXT_TTL_MS = 24L * 60L * 60L * 1000L;
+    private static final String STATUS_PENDING = "pending";
 
     private BankSmsStore() {}
 
@@ -42,7 +45,9 @@ final class BankSmsStore {
         Set<String> seen = readStringArray(prefs.getString(SEEN, "[]"));
         if (seen.contains(id)) return false;
 
-        DuplicateMatch duplicate = findPossibleDuplicate(history, item);
+        DuplicateMatch duplicate = STATUS_PENDING.equals(item.optString("status"))
+            ? null
+            : findPossibleDuplicate(history, item);
         if (duplicate != null) {
             item.put("status", "review");
             item.put("duplicateOf", duplicate.item.optString("id"));
@@ -59,6 +64,8 @@ final class BankSmsStore {
         }
 
         items.put(item);
+        pruneTexts(items);
+        pruneTexts(history);
         history.put(new JSONObject(item.toString()));
         while (history.length() > MAX_HISTORY_ITEMS) history.remove(0);
         seen.add(id);
@@ -113,6 +120,66 @@ final class BankSmsStore {
             .putString(SEEN, "[]")
             .putString(HISTORY, "[]")
             .apply();
+    }
+
+    /**
+     * Merge an AI result (or any other correction) into a queued item.
+     * A JSON null value removes the key, which is how the redacted message
+     * text is deleted once it has been analyzed.
+     */
+    static synchronized boolean update(Context context, String id, JSONObject patch) {
+        if (id == null || id.isEmpty() || patch == null) return false;
+
+        SharedPreferences prefs = preferences(context);
+        JSONArray items = readArray(prefs.getString(ITEMS, "[]"));
+        if (!applyPatch(items, id, patch)) return false;
+
+        JSONArray history = readArray(prefs.getString(HISTORY, "[]"));
+        applyPatch(history, id, patch);
+
+        prefs.edit()
+            .putString(ITEMS, items.toString())
+            .putString(HISTORY, history.toString())
+            .apply();
+        return true;
+    }
+
+    private static boolean applyPatch(JSONArray array, String id, JSONObject patch) {
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject item = array.optJSONObject(i);
+            if (item == null || !id.equals(item.optString("id"))) continue;
+
+            Iterator<String> keys = patch.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                if ("id".equals(key)) continue;
+                Object value = patch.opt(key);
+                try {
+                    if (value == null || value == JSONObject.NULL) item.remove(key);
+                    else item.put(key, value);
+                } catch (JSONException ignored) {
+                    // Keep the remaining patch fields if one value is malformed.
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** Keep redacted text only on the newest items and for at most 24 hours. */
+    private static void pruneTexts(JSONArray items) {
+        long cutoff = System.currentTimeMillis() - TEXT_TTL_MS;
+        int kept = 0;
+        for (int i = items.length() - 1; i >= 0; i--) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null || !item.has("text")) continue;
+            boolean fresh = item.optLong("receivedAt", 0) >= cutoff;
+            if (kept < MAX_TEXT_ITEMS && fresh) {
+                kept++;
+            } else {
+                item.remove("text");
+            }
+        }
     }
 
     private static DuplicateMatch findPossibleDuplicate(JSONArray history, JSONObject item) {

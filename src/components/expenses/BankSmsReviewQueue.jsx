@@ -13,6 +13,7 @@ import {
   getExpenseForSmsFingerprint,
   importBankSmsTransaction,
 } from '@/utils/bankSmsImport'
+import { BANK_SMS_SYNC_EVENT } from '@/hooks/useBankSmsSync'
 
 export function BankSmsReviewQueue() {
   const [items, setItems] = useState([])
@@ -26,10 +27,21 @@ export function BankSmsReviewQueue() {
     const inbox = await BankSms.getInbox()
     setItems((current) => {
       const currentById = new Map(current.map((item) => [item.id, item]))
-      return inbox.reviews.map((item) => ({
-        ...item,
-        ...currentById.get(item.id),
-      }))
+      return inbox.reviews.map((item) => {
+        const clean = { ...item }
+        delete clean.text
+        const existing = currentById.get(item.id)
+        if (!existing) return clean
+        // When AI has just finished, replace the draft so its fields show up.
+        if (clean.aiStatus === 'done' && existing.aiStatus !== 'done') return clean
+        return {
+          ...existing,
+          aiStatus: clean.aiStatus,
+          aiAttempts: clean.aiAttempts,
+          aiReason: clean.aiReason,
+          aiConfidence: clean.aiConfidence,
+        }
+      })
     })
   }, [available])
 
@@ -42,10 +54,15 @@ export function BankSmsReviewQueue() {
       })
     }
     load()
-    const intervalId = window.setInterval(load, 12000)
+    const onSync = () => load()
+    window.addEventListener(BANK_SMS_SYNC_EVENT, onSync)
+    window.addEventListener('focus', onSync)
+    document.addEventListener('visibilitychange', onSync)
     return () => {
       active = false
-      window.clearInterval(intervalId)
+      window.removeEventListener(BANK_SMS_SYNC_EVENT, onSync)
+      window.removeEventListener('focus', onSync)
+      document.removeEventListener('visibilitychange', onSync)
     }
   }, [available, refresh])
 
@@ -151,7 +168,8 @@ export function BankSmsReviewQueue() {
           <div>
             <CardTitle className="text-base">Needs your review</CardTitle>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Check the transaction details before adding it to Money.
+              Check the transaction details before adding it to Money. Bank alerts
+              never create People ledger entries.
             </p>
           </div>
           <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-amber-100 px-2 text-sm font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
@@ -186,6 +204,17 @@ export function BankSmsReviewQueue() {
                     {item.sender || 'Bank alert'}
                     {draft.date ? ` · ${draft.date}` : ''}
                   </p>
+                  {item.aiStatus === 'done' && (
+                    <p className="mt-1 text-xs font-medium text-accent">
+                      Analyzed by AI · {Math.round((item.aiConfidence || 0) * 100)}%
+                      {item.aiReason ? ` · ${item.aiReason}` : ''}
+                    </p>
+                  )}
+                  {item.aiStatus === 'failed' && item.aiReason && (
+                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                      AI: {item.aiReason}
+                    </p>
+                  )}
                 </div>
                 <p className="shrink-0 text-lg font-bold tabular-nums text-slate-900 dark:text-white">
                   {amountLabel}

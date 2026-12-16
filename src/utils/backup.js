@@ -11,26 +11,19 @@ export function buildBackupPayload({
   settings,
   omitSecrets = false,
 }) {
-  const {
-    isUnlocked,
-    pinHash,
-    receiptApiKey,
-    googleAccountEmail,
-    lastDriveBackupAt,
-    driveSyncFileId,
-    ...rest
-  } = settings || {}
+  const settingsCopy = { ...(settings || {}) }
+  // Never write API keys into an exported file, even a local one.
+  delete settingsCopy.isUnlocked
+  delete settingsCopy.receiptApiKey
+  delete settingsCopy.smsAiToken
 
-  const safeSettings = omitSecrets
-    ? {
-        ...rest,
-        pinHash: '',
-        receiptApiKey: '',
-        googleAccountEmail: '',
-        lastDriveBackupAt: null,
-        driveSyncFileId: null,
-      }
-    : { ...rest, pinHash, receiptApiKey, googleAccountEmail, lastDriveBackupAt, driveSyncFileId }
+  const safeSettings = { ...settingsCopy }
+  if (omitSecrets) {
+    safeSettings.pinHash = ''
+    safeSettings.googleAccountEmail = ''
+    safeSettings.lastDriveBackupAt = null
+    safeSettings.driveSyncFileId = null
+  }
 
   return {
     version: BACKUP_VERSION,

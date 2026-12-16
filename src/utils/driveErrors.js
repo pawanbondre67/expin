@@ -63,6 +63,12 @@ export function toFriendlyDriveError(error) {
     return msg
   }
 
+  // The origin message names the exact URL Google rejected, so keep it intact
+  // instead of collapsing it into the generic fallback below.
+  if (msg.includes('Authorized JavaScript origins') || msg.includes('origin_mismatch')) {
+    return msg
+  }
+
   if (
     msg.includes('Google Drive error') ||
     msg.length > 100 ||

@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { MessageSquareText } from 'lucide-react'
+import { CalendarClock, MessageSquareText } from 'lucide-react'
 import { BankSms, isBankSmsAvailable } from '@/native/bankSms'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { BANK_SMS_SYNC_EVENT } from '@/hooks/useBankSmsSync'
+import { syncBankSmsTransactions } from '@/utils/bankSmsImport'
+import { todayISO } from '@/utils/formatters'
 
 export function BankSmsSettingsCard() {
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const available = isBankSmsAvailable()
 
   useEffect(() => {
@@ -62,6 +66,41 @@ export function BankSmsSettingsCard() {
     }
   }
 
+  /** Read today's inbox, then run the AI + import pass over what was queued. */
+  const handleSyncToday = async () => {
+    setSyncing(true)
+    try {
+      let current = status
+      if (!current?.inboxGranted) {
+        current = await BankSms.requestInboxAccess()
+        setStatus(current)
+      }
+      if (!current?.inboxGranted) {
+        toast.error('Allow message access to read today’s alerts')
+        return
+      }
+
+      const scanned = await BankSms.syncToday({ date: todayISO() })
+      const result = await syncBankSmsTransactions()
+      window.dispatchEvent(new CustomEvent(BANK_SMS_SYNC_EVENT, { detail: result }))
+
+      const added = result.imported + result.autoAdded
+      const parts = [`Read ${scanned.scanned} message${scanned.scanned === 1 ? '' : 's'}`]
+      if (added > 0) parts.push(`${added} added`)
+      if (result.reviewed > 0) parts.push(`${result.reviewed} to review`)
+      if (added === 0 && result.reviewed === 0) parts.push('nothing new')
+      toast.success(parts.join(' · '), { duration: 4000 })
+    } catch (error) {
+      toast.error(
+        error?.message?.includes('message access')
+          ? 'Allow message access to read today’s alerts'
+          : 'Could not read today’s messages',
+      )
+    } finally {
+      setSyncing(false)
+    }
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -72,10 +111,11 @@ export function BankSmsSettingsCard() {
       </CardHeader>
       <div className="space-y-3">
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          On this Android device, Expin checks incoming messages for transaction alerts.
-          Clear matches are added to Money when Expin is open. Uncertain matches wait
-          for your confirmation. Raw message text is processed on-device and is not
-          retained. Parsed transactions follow your existing optional backup settings.
+          On this Android device, Expin reads each incoming alert with AI once you
+          open the app. With AI off, its built-in parser is used instead. Alerts
+          that are clearly not transactions are discarded; anything unclear waits
+          for your confirmation. Bank alerts never create People ledger entries.
+          Only redacted text leaves the device, and it is deleted after analysis.
         </p>
         {!available ? (
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -96,6 +136,20 @@ export function BankSmsSettingsCard() {
             >
               {busy ? 'Updating…' : status?.enabled ? 'Pause SMS import' : 'Enable SMS import'}
             </Button>
+            <Button
+              className="w-full"
+              variant="outline"
+              disabled={syncing || status === null || !status?.enabled}
+              onClick={handleSyncToday}
+            >
+              <CalendarClock className="h-4 w-4" />
+              {syncing ? 'Reading today’s messages…' : 'Sync today’s messages'}
+            </Button>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Reads messages from today in your SMS inbox. Asks for message access
+              the first time; nothing older is imported.
+              {!status?.enabled && ' Enable import first.'}
+            </p>
           </>
         )}
       </div>

@@ -1,17 +1,18 @@
 {
   "name": "expense-tracker",
   "private": true,
-  "version": "2.1.7",
+  "version": "2.1.8",
   "type": "module",
   "scripts": {
     "dev": "vite --host --port 5174",
     "dev:https": "cross-env VITE_HTTPS=1 vite --host --port 5173",
-    "build": "vite build",
+    "build": "vite build && node scripts/publish-android-apk.mjs",
     "android:sync": "npm run build && node scripts/prepare-android-web-assets.mjs && cap sync android",
     "android:open": "cap open android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "android:publish": "npm run android:sync && cd android && ./gradlew assembleRelease && cd .. && node scripts/publish-android-apk.mjs",
     "lint": "eslint .",
+    "test": "node scripts/test-sms-logic.mjs",
     "preview": "vite preview --host --port 5173",
     "preview:https": "cross-env VITE_HTTPS=1 vite preview --host --port 5173"
   },

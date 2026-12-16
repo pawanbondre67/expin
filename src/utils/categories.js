@@ -14,6 +14,136 @@ export function normalizeCategoryName(name) {
   return name === 'Friend' ? PEOPLE_CATEGORY : name
 }
 
+/**
+ * Common words models and bank alerts use for each built-in category. Used to
+ * map a free-text category onto a category that actually exists in the app.
+ */
+export const CATEGORY_ALIASES = {
+  Food: [
+    'food',
+    'food & dining',
+    'food and dining',
+    'dining',
+    'restaurant',
+    'restaurants',
+    'cafe',
+    'coffee',
+    'groceries',
+    'grocery',
+    'swiggy',
+    'zomato',
+  ],
+  Travel: [
+    'travel',
+    'transport',
+    'transportation',
+    'cab',
+    'taxi',
+    'uber',
+    'ola',
+    'fuel',
+    'petrol',
+    'flight',
+    'train',
+    'bus',
+    'hotel',
+    'toll',
+    'parking',
+  ],
+  Bills: [
+    'bills',
+    'bill',
+    'utilities',
+    'utility',
+    'recharge',
+    'mobile',
+    'rent',
+    'electricity',
+    'water',
+    'internet',
+    'broadband',
+    'subscription',
+    'subscriptions',
+    'insurance',
+    'emi',
+    'loan',
+  ],
+  Shopping: [
+    'shopping',
+    'shop',
+    'clothes',
+    'clothing',
+    'apparel',
+    'electronics',
+    'amazon',
+    'flipkart',
+    'myntra',
+  ],
+  Other: [
+    'other',
+    'misc',
+    'miscellaneous',
+    'transfer',
+    'cash',
+    'salary',
+    'income',
+    'refund',
+    'none',
+  ],
+}
+
+function slugify(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+}
+
+/**
+ * Map any category text onto a name that exists in `names`.
+ * Matches case-insensitively, then through CATEGORY_ALIASES, then by slug, and
+ * finally falls back to `fallback` (or the first available category).
+ */
+export function resolveCategoryName(value, names = [], fallback = 'Other') {
+  const available = names.filter((name) => name && name !== PEOPLE_CATEGORY)
+  const fallbackName = available.includes(fallback) ? fallback : available[0] || 'Other'
+  const cleaned = coerceCategoryName(value, '')
+  if (!cleaned) return fallbackName
+
+  const lower = cleaned.toLowerCase()
+  const exact = available.find((name) => name.toLowerCase() === lower)
+  if (exact) return exact
+
+  for (const [target, aliases] of Object.entries(CATEGORY_ALIASES)) {
+    if (!aliases.includes(lower)) continue
+    const match = available.find((name) => name.toLowerCase() === target.toLowerCase())
+    if (match) return match
+  }
+
+  const slug = slugify(cleaned)
+  const slugMatch = available.find((name) => slugify(name) === slug)
+  if (slugMatch) return slugMatch
+
+  const aliasMatch = Object.entries(CATEGORY_ALIASES).find(([, aliases]) =>
+    aliases.some((alias) => slugify(alias) === slug),
+  )
+  if (aliasMatch) {
+    const match = available.find(
+      (name) => name.toLowerCase() === aliasMatch[0].toLowerCase(),
+    )
+    if (match) return match
+  }
+
+  return fallbackName
+}
+
+/** Sensible starting category for a new entry. */
+export function defaultCategoryForType(type, names = []) {
+  const preferred = type === 'income' ? 'Other' : 'Food'
+  const available = names.filter((name) => name && name !== PEOPLE_CATEGORY)
+  if (available.includes(preferred)) return preferred
+  return available[0] || 'Other'
+}
+
 /** Ensure category is a string (fixes bad state from event objects passed to setState). */
 export function coerceCategoryName(value, fallback = PEOPLE_CATEGORY) {
   if (typeof value === 'string') {

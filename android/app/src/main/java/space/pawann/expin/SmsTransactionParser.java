@@ -67,7 +67,93 @@ final class SmsTransactionParser {
             + "\\s*[:#-]?\\s*([a-z0-9]{6,24})\\b"
     );
 
+    // Redaction patterns used before a message may leave the device for AI analysis.
+    private static final Pattern BALANCE_TEXT_PATTERN = Pattern.compile(
+        "(?i)\\b(?:avl|available|closing|current|updated|total)\\s+bal(?:ance)?\\b(?:\\s*(?:is|:|=))?\\s*(?:rs\\.?|inr|₹)?\\s*[\\d,]+(?:\\.\\d{1,2})?[^.;|]*"
+    );
+    private static final Pattern ACCOUNT_TEXT_PATTERN = Pattern.compile(
+        "(?i)((?:a/c|acct|account|card)(?:\\s*(?:no\\.?|number|ending|xx+|x{2,}))?\\s*[:#-]?\\s*[xX*]*\\s*)\\d(?:[\\s-]*\\d){2,}"
+    );
+    private static final Pattern LONG_DIGITS_TEXT_PATTERN = Pattern.compile("\\b\\d{6,}\\b");
+    private static final Pattern REFERENCE_TEXT_PATTERN = Pattern.compile(
+        "(?i)\\b(?:upi\\s*)?(?:ref(?:erence)?|rrn|utr|txn|transaction)(?:\\.?\\s*(?:no\\.?|number|id))?\\s*[:#-]?\\s*[a-z0-9]{6,}\\b"
+    );
+    private static final Pattern UPI_HANDLE_TEXT_PATTERN = Pattern.compile(
+        "(?i)\\b([a-z0-9._-]{3,})@([a-z]{2,})\\b"
+    );
+    private static final Pattern URL_TEXT_PATTERN = Pattern.compile("(?i)https?://\\S+");
+    private static final Pattern PHONE_TEXT_PATTERN = Pattern.compile(
+        "\\b(?:\\+?91[\\s-]?)?[6-9]\\d{9}\\b"
+    );
+    private static final int MAX_AI_TEXT_LENGTH = 400;
+
     private SmsTransactionParser() {}
+
+    /**
+     * Store-worthy item for a captured message.
+     *
+     * The local parser is only a hint now: a strict parse is kept as the
+     * fallback, and anything that looks financial but that the parser could not
+     * finish becomes a `pending` item so the AI can read the message itself.
+     * Returns null when the message is not worth looking at at all.
+     */
+    static JSONObject candidate(String sender, String body, long receivedAt, String origin) {
+        JSONObject parsed = parse(sender, body, receivedAt);
+        if (parsed != null) {
+            try {
+                parsed.put("origin", origin);
+            } catch (Exception ignored) {
+                // The origin is diagnostic only.
+            }
+            return parsed;
+        }
+
+        if (!isAiCandidate(sender, body)) return null;
+
+        String redactedText = redactForAi(body);
+        if (redactedText.isEmpty()) return null;
+
+        try {
+            JSONObject item = new JSONObject();
+            item.put("id", fingerprint(sender, body));
+            item.put("amount", JSONObject.NULL);
+            item.put("type", JSONObject.NULL);
+            item.put("date", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(receivedAt)));
+            item.put("merchant", "");
+            item.put("category", "Other");
+            item.put("sender", sender == null ? "" : sender);
+            item.put("source", sourceForSender(sender));
+            item.put("receivedAt", receivedAt);
+            item.put("settled", isSettled(body));
+            item.put("status", "pending");
+            item.put("reason", "Waiting for AI to read this alert.");
+            item.put("text", redactedText);
+            item.put("aiStatus", "pending");
+            item.put("aiAttempts", 0);
+            item.put("origin", origin);
+
+            String referenceHash = extractReferenceHash(body);
+            if (referenceHash != null) item.put("referenceHash", referenceHash);
+            return item;
+        } catch (Exception exception) {
+            android.util.Log.e("SmsTransactionParser", "Could not queue bank SMS for AI analysis.", exception);
+            return null;
+        }
+    }
+
+    /**
+     * Loose gate for messages worth an AI read. It must stay cheap and local:
+     * personal texts and OTPs never leave the device.
+     */
+    static boolean isAiCandidate(String sender, String body) {
+        if (body == null || body.trim().length() < 12) return false;
+        if (OTP_PATTERN.matcher(body).find()) return false;
+        if (sender != null && FINANCIAL_SENDER_PATTERN.matcher(sender).find()) return true;
+        return DEBIT_PATTERN.matcher(body).find()
+            || CREDIT_PATTERN.matcher(body).find()
+            || OUTGOING_TRANSFER_PATTERN.matcher(body).find()
+            || AMOUNT_PATTERN.matcher(body).find();
+    }
 
     static JSONObject parse(String sender, String body, long receivedAt) {
         if (body == null || OTP_PATTERN.matcher(body).find()) return null;
@@ -128,11 +214,41 @@ final class SmsTransactionParser {
                         settled
                     )
             );
+            String redactedText = redactForAi(body);
+            if (!redactedText.isEmpty()) {
+                result.put("text", redactedText);
+                result.put("aiStatus", "pending");
+                result.put("aiAttempts", 0);
+            }
         } catch (Exception exception) {
             android.util.Log.e("SmsTransactionParser", "Could not parse bank transaction SMS.", exception);
             return null;
         }
         return result;
+    }
+
+    /**
+     * Locally redact a message before it can be sent for optional AI analysis.
+     * OTP messages are dropped entirely; account digits, references, balances,
+     * URLs and phone numbers are masked. The result is capped at 400 chars.
+     */
+    static String redactForAi(String body) {
+        if (body == null) return "";
+        if (OTP_PATTERN.matcher(body).find()) return "";
+
+        String text = body.replaceAll("\\s+", " ").trim();
+        text = BALANCE_TEXT_PATTERN.matcher(text).replaceAll("[balance]");
+        text = ACCOUNT_TEXT_PATTERN.matcher(text).replaceAll("$1••••");
+        text = LONG_DIGITS_TEXT_PATTERN.matcher(text).replaceAll("••••");
+        text = REFERENCE_TEXT_PATTERN.matcher(text).replaceAll("[ref]");
+        text = UPI_HANDLE_TEXT_PATTERN.matcher(text).replaceAll("$1@[upi]");
+        text = URL_TEXT_PATTERN.matcher(text).replaceAll("[link]");
+        text = PHONE_TEXT_PATTERN.matcher(text).replaceAll("[phone]");
+        text = text.replaceAll("\\s+", " ").trim();
+
+        return text.length() > MAX_AI_TEXT_LENGTH
+            ? text.substring(0, MAX_AI_TEXT_LENGTH).trim()
+            : text;
     }
 
     static String inferType(String body) {

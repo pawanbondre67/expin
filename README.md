@@ -2,7 +2,7 @@
 
 Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily money, who owes whom, and back up to your own Google Drive — no server required for core use.
 
-**Version:** 2.1.6 · shown in **Settings** footer
+**Version:** 2.1.8 · shown in **Settings** footer
 
 ---
 
@@ -48,6 +48,7 @@ Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily
 | Category breakdown pie chart | ✅ | Scrollable list + chart below |
 | CSV export | ✅ | Money page |
 | Automatic bank SMS import | ✅ | Android APK only; clear matches sync to Money while Expin is open |
+| AI-assisted bank alert parsing | 🚧 | Optional Cloudflare Workers AI; redacted text only; auto-add at ≥ threshold |
 | Review uncertain bank alerts | ✅ | Confirm, edit, or dismiss in Money |
 | Cross-source duplicate review | ✅ | Links bank and payment-app alerts by hashed reference or matching details |
 | Confirmation before delete | ✅ | Confirm dialog |
@@ -89,7 +90,7 @@ Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily
 | Monthly budget & savings goal | ✅ | |
 | 4-digit PIN lock | ✅ | |
 | Dark / light theme | ✅ | Mobile header + desktop sidebar |
-| Android app download | ✅ | Web users can download the sideloaded APK |
+| Android app download | ✅ | Permanent download card in Settings, backed by the newest published APK |
 | Bank SMS import | ✅ | Android APK only; SMS permission required, notifications optional |
 | Custom categories card | ✅ | |
 | Export / import JSON (local file) | ✅ | Full backup payload |
@@ -125,7 +126,7 @@ Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily
 
 | Feature | Status | Notes |
 |---------|--------|--------|
-| Android APK download prompt | ✅ | Shown when the app is opened in a browser |
+| Android APK download prompt | ✅ | Browser visits: at most one prompt a week; permanent link in Settings |
 | Offline banner when no network | ✅ | |
 | Bottom navigation (mobile) | ✅ | Home · Money · People · Settings |
 | Sidebar (desktop ≥1024px) | ✅ | No mobile hamburger drawer |
@@ -154,7 +155,7 @@ Detailed engineering checklist: **[PLAN.md](./PLAN.md)**
 ## Google Drive setup
 
 1. [Google Cloud Console](https://console.cloud.google.com/) → enable **Google Drive API**  
-2. **OAuth Web client** → Authorized JavaScript origins: `http://localhost:5173` + your deploy URL. For the Android APK, also add `https://localhost`
+2. **OAuth Web client** → Authorized JavaScript origins: `https://expin.pawann.space` (hosted), `http://localhost:5173` (local dev), and `https://localhost` (Android APK). Google matches the exact origin — scheme, host and optional port, no path and no trailing slash. The APK shows its own origin in the error message if one is missing.
 3. Copy `.env.example` → `.env.local`:
 
 ```bash
@@ -170,9 +171,11 @@ VITE_BACKUP_SECRET=your-long-random-string-here
 
 **`access_denied` / app not verified** — OAuth is in Testing mode. Add each Gmail under **OAuth consent screen → Test users**, and match **Authorized JavaScript origins** exactly.
 
-**`Error 400: origin_mismatch` in the Android app** — Capacitor serves the app at `https://localhost`. In Google Cloud Console → **APIs & Services → Credentials**, open the **Web application** OAuth client whose ID is configured as `VITE_GOOGLE_CLIENT_ID`, then add `https://localhost` under **Authorized JavaScript origins**. Save and retry Drive sign-in. Do not add a path or add this origin to the Android OAuth client.
+**`Error 400: origin_mismatch`** — Google only accepts origins registered on the OAuth client. Register all three used by this project: `https://expin.pawann.space` (hosted), `http://localhost:5173` (dev server) and `https://localhost` (Android APK — Capacitor serves the bundle from that origin). In Google Cloud Console → **APIs & Services → Credentials**, open the **Web application** OAuth client whose ID is configured as `VITE_GOOGLE_CLIENT_ID`, add the missing origin under **Authorized JavaScript origins**, save, and retry. Do not add a path, a trailing slash, or the origin to the Android OAuth client. The sign-in error message names the exact origin that was rejected.
 
 **Sign-in expired** — Tap sync again and sign in when Google prompts. Use **Sign out** in Drive settings if stuck.
+
+**APK downloads as `expin-android.zip`** — the server sent the file without the Android package MIME type, so the browser sniffed the ZIP container and renamed it. The app now serves `.apk` files as `application/vnd.android.package-archive` with `Content-Disposition: attachment` (see the `expin-apk-download` plugin in `vite.config.js` and `public/_headers` for static hosts). Delete the old `.zip` and download again. Note that an APK only installs on **Android**; iOS always saves it as a plain zip and cannot install it.
 
 **Cleared device then synced** — Drive may now hold an empty backup. Restore only works if an older file still exists in **Expin Backups**. The app now warns before overwriting a non-empty cloud copy.
 
@@ -188,20 +191,77 @@ npm run dev
 
 Use the LAN URL from Vite on your phone (`--host` enabled).
 
+## Deploy
+
+The hosted copy lives at **https://expin.pawann.space** on **Vercel**. `npm run build`
+writes a complete static site to `dist/` — deploy that folder (or let Vercel run
+`npm run build` from the repository).
+
+- `vercel.json` adds the SPA fallback, so refreshing `/money`, `/people` or `/settings`
+  no longer returns 404, and sets the APK download headers.
+- `public/_headers` does the same job on Cloudflare Pages or Netlify, which ignore
+  `vercel.json`.
+- `npm run build` publishes the newest APK into `dist/downloads/`, so the download
+  button works from the hosted site.
+
+Register that origin in the OAuth client (see **Google Drive setup**) before expecting
+Drive sync to work there.
+
+AI parsing is Android-only, because it reads the phone's SMS inbox: Cloudflare's API
+sends no CORS headers, and a hosted page has no messages to read. On the hosted site the
+AI card explains that and points to the app, where the account ID, token, model and
+threshold are configured. Messages are never pasted into the browser and never analyzed
+there — the inbox on the phone is the only input.
+
+
 ## Android SMS import (sideloaded APK)
 
-The Android APK includes the existing Expin UI and a native receiver for incoming
-transaction alerts. It does not request access to the SMS inbox (`READ_SMS`): Android
-delivers new SMS broadcasts after the user grants `RECEIVE_SMS`. The parser ignores
-OTP messages, stores parsed transaction details plus a fingerprint (not the raw SMS
-body), and keeps uncertain matches in an on-device review queue. Recognized bank or
-payment-provider senders with an unambiguous direction, amount, and counterparty can be
-added automatically. Payments to a uniquely matched person are recorded in that
-person's People ledger; otherwise they are added as ordinary expenses. Other ambiguous
-candidates require confirmation in **Money**. Pending alerts are
-synced into Expin while it is open or the next time it is opened. Review notifications
-are optional; captured transactions follow the existing optional encrypted Drive
-backup settings.
+The APK includes the existing Expin UI, a native receiver for incoming transaction
+alerts, and an on-demand reader for today's inbox.
+
+**Live alerts.** Android delivers new SMS broadcasts after `RECEIVE_SMS` is granted.
+The parser drops OTP messages and queues anything financial that may be a real money
+movement, keeping a fingerprint and a locally redacted copy of the message (newest 40
+items, deleted after 24 hours or once analyzed). Messages that are clearly not
+transactions are still queued for one AI read, because bank promos and balance alerts
+often look financial.
+
+**Tapping Sync today's messages** in **Settings → Bank SMS import** asks for `READ_SMS`
+once, reads the inbox for the current day only (never older messages), and queues what
+it finds. Nothing is read from the inbox unless you press that button.
+
+**Checking.** Import runs when the app is opened or brought back to the foreground. There
+is no background timer: alerts captured while the app was closed wait in native storage
+and are processed on the next open.
+
+### AI-first parsing
+
+When AI is enabled in **Settings → AI bank alert parsing**, every queued alert is
+redacted on-device (OTP messages dropped, account digits/references/balances/phone
+numbers masked) and sent to Cloudflare Workers AI, up to 20 per sync. The model decides:
+
+- **not a transaction** (promo, balance-only, failed or pending payment) → discarded,
+  never shown to you;
+- **confident transaction** (at or above the threshold, default 0.9) → added to Money;
+- **anything less certain** → written back to the review card with the AI's amount, date,
+  merchant, category and confidence.
+
+With AI off, or when a request fails, the built-in pattern parser is used instead, so a
+clear alert is never lost to a network error. AI never touches the People ledger and
+never sees a full SMS body. Only redacted text leaves the device, and it is deleted after
+analysis.
+
+The request uses Cloudflare's Workers AI endpoint
+(`/accounts/{account_id}/ai/run/{model}`) with a single system message, JSON-schema
+output, and the app's native HTTP client. The token is read from
+`VITE_CLOUDFLARE_AI_TOKEN` at build time (or entered in Settings) and is never included
+in exports. The default model is Llama 3.1 8B, which is available on the Workers Free
+plan; DeepSeek and other larger models require a paid Workers plan. AI parsing is
+Android-only — browsers cannot call Cloudflare's API directly.
+
+`READ_SMS` is a sensitive permission and Google Play restricts it to apps whose core
+function is SMS. Expin is sideloaded, so Play policy does not apply, but the app never
+reads the inbox without the explicit Sync today action.
 
 When a bank and payment-app alert appear to describe the same transaction, Expin hashes
 the reference locally and compares it before importing. If no reference is available,
@@ -230,9 +290,25 @@ To publish a release APK alongside the web app, run:
 npm run android:publish
 ```
 
-This builds the release APK and copies it to `public/downloads/expin-android.apk` and
-the current `dist/downloads/` output. Deploy the `dist/` directory to make the APK
-download available from the web prompt.
+This builds the release APK, writes `public/downloads/expin-android.apk` plus
+`public/downloads/apk.json` (version, size, build date), and copies both into the
+current `dist/downloads/` output. The web app reads that metadata in
+**Settings → Android app**, so the download button always points at the newest build
+and shows a warning when the published APK is older than the running web build.
+
+`npm run build` also re-publishes an existing APK, so deploying `dist/` always
+contains the latest one. The script never fails when no APK has been built yet; it
+prints a notice and leaves the previous download in place.
+
+**Open the app on a phone (development):**
+
+- Same Wi-Fi: `http://<your-lan-ip>:5174` — the dev server prints the URL, and
+  `npm run dev` already binds to all interfaces. Fastest option.
+- Anywhere: `ssh -R 80:localhost:5174 nokey@localhost.run`, then open the
+  `https://<random>.app.lhr.life` URL it prints. Free tunnels are slow, have no
+  uptime guarantee, and the domain rotates when the session restarts.
+- The dev server proxies Workers AI through `/cf-ai`, so the phone never needs the
+  token while testing in the browser.
 
 **HTTPS (contact picker on phone):**
 

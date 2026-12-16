@@ -21,9 +21,9 @@ import { useFriendStore } from '@/store/friendStore'
 import { APP_VERSION } from '@/utils/appVersion'
 import { ConfirmProvider } from '@/context/ConfirmContext'
 import { BankSms, isBankSmsAvailable } from '@/native/bankSms'
-import { syncBankSmsTransactions } from '@/utils/bankSmsImport'
 import { AndroidAppPrompt } from '@/components/pwa/AndroidAppPrompt'
 import { Capacitor } from '@capacitor/core'
+import { useBankSmsSync } from '@/hooks/useBankSmsSync'
 
 let firstLaunchPermissionPromise
 
@@ -42,6 +42,7 @@ function requestSmsPermissionOnFirstLaunch() {
 
 function AppBootstrap() {
   useTheme()
+  const { syncNow } = useBankSmsSync()
 
   useEffect(() => {
     const { pinEnabled, pinHash } = useSettingsStore.getState()
@@ -82,39 +83,28 @@ function AppBootstrap() {
         )
         .catch(() => toast.error('Could not disable the previous offline app cache'))
     }
-
-    if (isBankSmsAvailable()) {
-      requestSmsPermissionOnFirstLaunch()
-        .then(async ({ status, prompted }) => {
-          if (prompted && status.smsGranted && !status.enabled) {
-            await BankSms.setEnabled({ enabled: true })
-          } else if (prompted && !status.smsGranted) {
-            toast.error('SMS access was not granted. You can enable it in Settings.')
-          }
-        })
-        .catch(() => toast.error('Could not request bank SMS access'))
-
-      let errorReported = false
-      const syncBankSms = () => {
-        syncBankSmsTransactions()
-          .then(({ imported }) => {
-            if (imported > 0) {
-              toast.success(`Imported ${imported} bank transaction${imported === 1 ? '' : 's'}`)
-            }
-          })
-          .catch(() => {
-            if (!errorReported) {
-              toast.error('Could not sync captured bank transactions')
-              errorReported = true
-            }
-          })
-      }
-
-      syncBankSms()
-      const intervalId = window.setInterval(syncBankSms, 12000)
-      return () => window.clearInterval(intervalId)
-    }
   }, [])
+
+  useEffect(() => {
+    if (!isBankSmsAvailable()) return undefined
+
+    let cancelled = false
+    requestSmsPermissionOnFirstLaunch()
+      .then(async ({ status, prompted }) => {
+        if (cancelled) return
+        if (prompted && status.smsGranted && !status.enabled) {
+          await BankSms.setEnabled({ enabled: true })
+        } else if (prompted && !status.smsGranted) {
+          toast.error('SMS access was not granted. You can enable it in Settings.')
+        }
+        if (status.smsGranted) syncNow()
+      })
+      .catch(() => toast.error('Could not request bank SMS access'))
+
+    return () => {
+      cancelled = true
+    }
+  }, [syncNow])
 
   return null
 }

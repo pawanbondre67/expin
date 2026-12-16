@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns'
+import { format, parseISO, subDays } from 'date-fns'
 
 export const CATEGORIES = [
   'Food',
@@ -46,6 +46,10 @@ export function formatShortDate(dateStr) {
 
 export function todayISO() {
   return format(new Date(), 'yyyy-MM-dd')
+}
+
+export function yesterdayISO() {
+  return format(subDays(new Date(), 1), 'yyyy-MM-dd')
 }
 
 export function getInitials(name) {

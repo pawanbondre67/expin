@@ -48,7 +48,7 @@ public class BankSmsReceiver extends BroadcastReceiver {
         if (body.length() == 0) return;
 
         if (receivedAt == 0) receivedAt = System.currentTimeMillis();
-        JSONObject parsed = SmsTransactionParser.parse(sender, body.toString(), receivedAt);
+        JSONObject parsed = SmsTransactionParser.candidate(sender, body.toString(), receivedAt, "receiver");
         if (parsed == null) return;
         try {
             if (BankSmsStore.add(context, parsed) && "review".equals(parsed.optString("status"))) {

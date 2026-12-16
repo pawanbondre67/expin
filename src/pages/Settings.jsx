@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Lock, Target, Key } from 'lucide-react'
+import { Lock, Target } from 'lucide-react'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -15,6 +15,8 @@ import { useConfirm } from '@/context/ConfirmContext'
 import { GoogleDriveBackupCard } from '@/components/settings/GoogleDriveBackupCard'
 import { CustomCategoriesCard } from '@/components/categories/CustomCategoriesCard'
 import { BankSmsSettingsCard } from '@/components/settings/BankSmsSettingsCard'
+import { SmsAiSettingsCard } from '@/components/settings/SmsAiSettingsCard'
+import { AndroidAppCard } from '@/components/settings/AndroidAppCard'
 import { APP_NAME, APP_VERSION, formatAppVersion } from '@/utils/appVersion'
 import { BankSms, isBankSmsAvailable } from '@/native/bankSms'
 
@@ -26,7 +28,6 @@ export function Settings() {
     monthlyBudget,
     pinEnabled,
     savingsGoalTarget,
-    receiptApiKey,
     upiId,
     lastDriveBackupAt,
     setCurrency,
@@ -36,9 +37,7 @@ export function Settings() {
     setPinHash,
     setPinEnabled,
     setSavingsGoalTarget,
-    setReceiptApiKey,
   } = useSettingsStore()
-
   const expenses = useExpenseStore((s) => s.expenses)
   const friends = useFriendStore((s) => s.friends)
   const transactions = useFriendStore((s) => s.transactions)
@@ -217,6 +216,8 @@ export function Settings() {
       </Card>
 
       <BankSmsSettingsCard />
+      <SmsAiSettingsCard />
+      <AndroidAppCard />
 
       <Card>
         <CardHeader>

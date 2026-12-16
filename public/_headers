@@ -1,0 +1,12 @@
+# Response headers for static hosts that support them (Netlify, Cloudflare Pages).
+#
+# An APK is a ZIP container. Without the Android package MIME type, browsers
+# sniff it and save the download as `expin-android.zip`, which Android cannot
+# install. The dev server applies the same headers in vite.config.js.
+
+/downloads/expin-android.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="expin-android.apk"
+
+/downloads/*.apk
+  Content-Type: application/vnd.android.package-archive
