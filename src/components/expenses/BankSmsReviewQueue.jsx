@@ -13,6 +13,7 @@ import {
   getExpenseForSmsFingerprint,
   importBankSmsTransaction,
 } from '@/utils/bankSmsImport'
+import { bankSmsNote } from '@/utils/bankSmsAi'
 import { BANK_SMS_SYNC_EVENT } from '@/hooks/useBankSmsSync'
 
 export function BankSmsReviewQueue() {
@@ -103,7 +104,11 @@ export function BankSmsReviewQueue() {
             type: draft.type,
             amount,
             category: draft.category || 'Other',
-            note: draft.merchant || `Bank SMS from ${draft.sender || 'bank'}`,
+            note: bankSmsNote({
+              type: draft.type,
+              merchant: draft.merchant,
+              sender: draft.sender,
+            }),
             date: draft.date,
             source: 'bank-sms',
             smsFingerprint: item.id,
@@ -302,11 +307,13 @@ export function BankSmsReviewQueue() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor={`sms-merchant-${item.id}`}>Description</Label>
+                  <Label htmlFor={`sms-merchant-${item.id}`}>
+                    {draft.type === 'income' ? 'Received from' : 'Paid to'}
+                  </Label>
                   <Input
                     id={`sms-merchant-${item.id}`}
                     value={draft.merchant || ''}
-                    placeholder="Merchant or person"
+                    placeholder="Merchant or person name"
                     onChange={(event) => updateDraft(item, 'merchant', event.target.value)}
                   />
                 </div>

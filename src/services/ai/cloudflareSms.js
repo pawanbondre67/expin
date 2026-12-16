@@ -81,7 +81,7 @@ Return JSON only, matching the requested schema. Rules:
 - "type": "expense" when money left the account, "income" when money arrived, "none" when not a transaction.
 - "amount": the transaction amount as a plain number. Never use the available balance.
 - "date": the transaction date as YYYY-MM-DD. If the message has no date, use fallbackDate.
-- "merchant": the merchant, person, biller, or counterparty, max 60 characters. Remove reference numbers, account digits, and masked tokens.
+- "merchant": the counterparty on the other side of the money — the shop or service for a card payment, the person or business that received a transfer, or the sender for money received. For UPI, IMPS, NEFT and RTGS use the beneficiary name, never the bank, the payment app (GPay, PhonePe, Paytm), or generic words like "UPI", "NEFT", "transfer", "bank". Strip prefixes such as "UPI/DR/", "IMPS/P2A/", reference numbers, masked digits, and tokens like [ref] or [upi]. If only a UPI id is left, use the part before "@". Max 60 characters; leave it empty only when the message names nobody.
 - "category": choose exactly one of: ${categories.join(', ')}. Never use People.
 - "confidence": 0 to 1. Lower it when the direction, amount, or merchant is ambiguous.
 - "reason": one short sentence explaining the decision.

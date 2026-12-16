@@ -11,6 +11,7 @@ import {
 } from '../src/utils/smsRedact.js'
 import {
   MAX_AI_ATTEMPTS,
+  bankSmsNote,
   decideBankSmsAction,
   shouldAnalyzeItem,
 } from '../src/utils/bankSmsPolicy.js'
@@ -131,5 +132,21 @@ assert.equal(
   false,
   'stop retrying after the attempt limit',
 )
+
+// The note names the other side of the transfer, in the right direction.
+assert.equal(
+  bankSmsNote({ type: 'expense', merchant: 'SWIGGY', sender: 'HDFCBK' }),
+  'To SWIGGY',
+)
+assert.equal(
+  bankSmsNote({ type: 'income', merchant: 'RAHUL SHARMA', sender: 'HDFCBK' }),
+  'From RAHUL SHARMA',
+)
+assert.equal(
+  bankSmsNote({ type: 'expense', merchant: '', sender: 'SBI' }),
+  'Bank SMS from SBI',
+  'no counterparty falls back to the sender',
+)
+assert.equal(bankSmsNote({}), 'Bank SMS')
 
 console.log('sms logic checks passed')

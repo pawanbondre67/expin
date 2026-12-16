@@ -20,9 +20,22 @@ export const MAX_AI_ATTEMPTS = 3
  */
 export const MAX_ANALYSES_PER_SYNC = 20
 
+/**
+ * The note answers the one question a bank alert leaves open: who was on the
+ * other side of the money. Sent money reads "To RAHUL SHARMA", received money
+ * reads "From RAHUL SHARMA", and a name-less message falls back to the sender.
+ */
+export function bankSmsNote({ type, merchant, sender } = {}) {
+  const counterparty = String(merchant || '').trim()
+  if (counterparty) {
+    return `${type === 'income' ? 'From' : 'To'} ${counterparty}`
+  }
+  const bank = String(sender || '').trim()
+  return bank ? `Bank SMS from ${bank}` : 'Bank SMS'
+}
+
 /** The app's categories minus People, which bank alerts must never use. */
-export function smsAiCategories(settings) {
-  return mergeCategories(settings?.customCategories)
+export function smsAiCategories(settings) {  return mergeCategories(settings?.customCategories)
     .map((category) => category.name)
     .filter((name) => name !== PEOPLE_CATEGORY)
 }

@@ -1,7 +1,9 @@
-import { CloudUpload, Loader2, Moon, Sun } from 'lucide-react'
+import { useState } from 'react'
+import { CloudUpload, Loader2, Moon, RefreshCw, Sun } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useGoogleDriveSync } from '@/hooks/useGoogleDriveSync'
+import { useAppRefresh } from '@/hooks/useAppRefresh'
 import { cn } from '@/lib/utils'
 
 export function TopBar({ title }) {
@@ -10,6 +12,8 @@ export function TopBar({ title }) {
   const theme = useSettingsStore((s) => s.theme)
   const setTheme = useSettingsStore((s) => s.setTheme)
   const { syncToDrive, syncing, configured, online } = useGoogleDriveSync()
+  const refresh = useAppRefresh()
+  const [refreshing, setRefreshing] = useState(false)
 
   const handleCloudSync = async () => {
     if (!configured) {
@@ -17,6 +21,16 @@ export function TopBar({ title }) {
       return
     }
     await syncToDrive()
+  }
+
+  const handleRefresh = async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    try {
+      await refresh()
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   return (
@@ -29,6 +43,18 @@ export function TopBar({ title }) {
           <p className="truncate text-xs text-slate-500 dark:text-slate-400">Hi, {userName}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className={cn(
+              'touch-target flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+              refreshing && 'opacity-70',
+            )}
+            aria-label="Check for new bank alerts"
+          >
+            <RefreshCw className={cn('h-5 w-5', refreshing && 'animate-spin')} />
+          </button>
           <button
             type="button"
             onClick={handleCloudSync}
