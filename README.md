@@ -2,7 +2,7 @@
 
 Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily money, who owes whom, and back up to your own Google Drive — no server required for core use.
 
-**Version:** 2.1.9 · shown in **Settings** footer
+**Version:** 2.1.10 · shown in **Settings** footer
 
 ---
 
