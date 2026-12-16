@@ -15,6 +15,36 @@ const useHttps = env.VITE_HTTPS === '1'
 const APK_MIME = 'application/vnd.android.package-archive'
 
 /**
+ * Browsers keep an old bundle after a deploy, which makes a fresh release look
+ * broken or out of date. Each build writes `version.json` next to the bundle so
+ * the running app can notice it is stale and offer a reload.
+ */
+const buildId = Date.now().toString(36)
+
+function buildVersion() {
+  const payload = JSON.stringify({
+    version: pkg.version,
+    buildId,
+    builtAt: new Date().toISOString(),
+  })
+
+  return {
+    name: 'expin-build-version',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: payload })
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!req.url?.startsWith('/version.json')) return next()
+        res.setHeader('Content-Type', 'application/json')
+        res.setHeader('Cache-Control', 'no-store')
+        res.end(payload)
+      })
+    },
+  }
+}
+
+/**
  * Vite has no MIME mapping for `.apk`, so it serves the file with no
  * Content-Type at all. Browsers then fall back to sniffing and, because an APK
  * is a ZIP container, save it as `<name>.zip`. Android will not open that.
@@ -71,11 +101,13 @@ export default defineConfig(({ mode }) => {
   return {
     define: {
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version),
+      'import.meta.env.VITE_BUILD_ID': JSON.stringify(buildId),
     },
     plugins: [
       react(),
       tailwindcss(),
       apkDownload(),
+      buildVersion(),
       ...(useHttps ? [basicSsl()] : []),
     ],
     resolve: {

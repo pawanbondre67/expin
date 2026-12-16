@@ -203,6 +203,9 @@ writes a complete static site to `dist/` — deploy that folder (or let Vercel r
   `vercel.json`.
 - `npm run build` publishes the newest APK into `dist/downloads/`, so the download
   button works from the hosted site.
+- Each build also writes `dist/version.json`. The running app fetches it (never
+  cached) and shows a **Reload** prompt when a deploy has replaced the bundle, so an
+  open tab never silently keeps an old version.
 
 Register that origin in the OAuth client (see **Google Drive setup**) before expecting
 Drive sync to work there.

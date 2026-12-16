@@ -10,3 +10,7 @@
 
 /downloads/*.apk
   Content-Type: application/vnd.android.package-archive
+
+# Used to detect a stale bundle after a deploy, so it must never be cached.
+/version.json
+  Cache-Control: no-store

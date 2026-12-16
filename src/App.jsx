@@ -24,6 +24,7 @@ import { BankSms, isBankSmsAvailable } from '@/native/bankSms'
 import { AndroidAppPrompt } from '@/components/pwa/AndroidAppPrompt'
 import { Capacitor } from '@capacitor/core'
 import { useBankSmsSync } from '@/hooks/useBankSmsSync'
+import { useVersionCheck } from '@/hooks/useVersionCheck'
 
 let firstLaunchPermissionPromise
 
@@ -42,6 +43,7 @@ function requestSmsPermissionOnFirstLaunch() {
 
 function AppBootstrap() {
   useTheme()
+  useVersionCheck()
   const { syncNow } = useBankSmsSync()
 
   useEffect(() => {
