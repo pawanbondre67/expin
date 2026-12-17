@@ -97,6 +97,17 @@ function apkDownload() {
 export default defineConfig(({ mode }) => {
   const fileEnv = loadEnv(mode, projectRoot, '')
   const aiToken = fileEnv.VITE_CLOUDFLARE_AI_TOKEN?.trim()
+  const backupSecret = fileEnv.VITE_BACKUP_SECRET?.trim()
+
+  // A production build without a real backup secret used to fall back to a
+  // constant published in this repository. Refuse to ship that.
+  if (mode === 'production' && (!backupSecret || backupSecret.length < 16)) {
+    throw new Error(
+      '[expin] VITE_BACKUP_SECRET must be set (16+ characters) for production builds. ' +
+        'Google Drive backups cannot be encrypted safely without it. ' +
+        'Add it to .env or the host environment — see README → Google Drive setup.',
+    )
+  }
 
   return {
     define: {

@@ -1,40 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { format } from 'date-fns'
 import { Cloud, LogOut, RotateCcw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useSettingsStore } from '@/store/settingsStore'
-import {
-  getGoogleAccountEmail,
-  hasGoogleSession,
-  signOutGoogle,
-} from '@/services/google/driveAuth'
+import { signOutGoogle } from '@/services/google/driveAuth'
 import { useGoogleDriveSync } from '@/hooks/useGoogleDriveSync'
 import { RestoreDriveModal } from '@/components/settings/RestoreDriveModal'
 
 export function GoogleDriveBackupCard() {
   const googleAccountEmail = useSettingsStore((s) => s.googleAccountEmail)
   const lastDriveBackupAt = useSettingsStore((s) => s.lastDriveBackupAt)
-  const setGoogleAccountEmail = useSettingsStore((s) => s.setGoogleAccountEmail)
   const clearGoogleDriveMeta = useSettingsStore((s) => s.clearGoogleDriveMeta)
 
-  const { syncToDrive, syncing, configured, online } = useGoogleDriveSync()
-  const [signedIn, setSignedIn] = useState(hasGoogleSession())
+  // Derive sign-in from the hook instead of a mount-only useState: after a
+  // sync signs in, the Restore / Sign out buttons must appear immediately,
+  // including for returning users whose email was already persisted.
+  const { syncToDrive, syncing, configured, online, signedIn } =
+    useGoogleDriveSync()
   const [restoreOpen, setRestoreOpen] = useState(false)
-
-  useEffect(() => {
-    if (hasGoogleSession()) {
-      const email = getGoogleAccountEmail()
-      if (email && !googleAccountEmail) setGoogleAccountEmail(email)
-      setSignedIn(true)
-    }
-  }, [googleAccountEmail, setGoogleAccountEmail])
+  const [, setSessionTick] = useState(0)
 
   const handleSignOut = () => {
     signOutGoogle()
-    setSignedIn(false)
     clearGoogleDriveMeta()
+    // Force a re-render even if there was no persisted email/timestamp to
+    // change, so signedIn (read from sessionStorage) flips to false.
+    setSessionTick((n) => n + 1)
     toast.success('Signed out of Google')
   }
 
@@ -108,7 +101,6 @@ export function GoogleDriveBackupCard() {
       <RestoreDriveModal
         open={restoreOpen}
         onClose={() => setRestoreOpen(false)}
-        onRestored={() => setSignedIn(hasGoogleSession())}
       />
     </>
   )

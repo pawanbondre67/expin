@@ -1,10 +1,10 @@
 {
-  "version": "2.1.10",
-  "versionCode": 20110,
+  "version": "2.1.11",
+  "versionCode": 20111,
   "buildType": "release",
-  "size": 3838868,
+  "size": 3840023,
   "sizeLabel": "3.7 MB",
-  "builtAt": "2026-12-16T06:18:44.130Z",
-  "publishedAt": "2026-12-16T06:18:44.223Z",
+  "builtAt": "2026-12-17T04:56:05.045Z",
+  "publishedAt": "2026-12-17T04:56:20.345Z",
   "file": "downloads/expin-android.apk"
 }

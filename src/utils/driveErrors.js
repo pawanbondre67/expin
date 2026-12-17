@@ -33,24 +33,18 @@ export function isDriveAuthError(error) {
 
 /** Map technical Google / OAuth errors to plain language for toasts. */
 export function toFriendlyDriveError(error) {
-  if (isDriveAuthError(error)) {
-    return DRIVE_SESSION_EXPIRED_MESSAGE
-  }
-
-  if (error instanceof DriveError && error.message) {
-    return error.message
-  }
-
   const msg = String(error?.message || '').trim()
 
-  if (!msg) {
-    return 'Google Drive sync failed. Please try again.'
+  if (error?.code === 'conflict' || msg.includes('changed since it was checked')) {
+    return msg || 'The Google Drive backup changed. Tap Sync again to review it.'
   }
 
-  if (msg.includes('access_denied') || msg.includes('Testing mode')) {
-    return msg
+  if (msg.includes('VITE_BACKUP_SECRET')) {
+    return 'Google Drive backup encryption is not configured in this build. Set VITE_BACKUP_SECRET and rebuild.'
   }
 
+  // These messages name the exact fix (origin, test user, build secret) and
+  // must be checked before the generic expired-session mapping below.
   if (msg.includes('VITE_GOOGLE_CLIENT_ID')) {
     return 'Google Drive is not set up for this app yet.'
   }
@@ -59,7 +53,12 @@ export function toFriendlyDriveError(error) {
     return 'Could not load Google sign-in. Check your internet and try again.'
   }
 
-  if (msg.includes('Could not decrypt')) {
+  if (
+    msg.includes('Could not decrypt') ||
+    msg.includes('different app build') ||
+    msg.includes('backup key mismatch') ||
+    msg.includes('newer app version')
+  ) {
     return msg
   }
 
@@ -67,6 +66,22 @@ export function toFriendlyDriveError(error) {
   // instead of collapsing it into the generic fallback below.
   if (msg.includes('Authorized JavaScript origins') || msg.includes('origin_mismatch')) {
     return msg
+  }
+
+  if (msg.includes('access_denied') || msg.includes('Testing mode')) {
+    return msg
+  }
+
+  if (isDriveAuthError(error)) {
+    return DRIVE_SESSION_EXPIRED_MESSAGE
+  }
+
+  if (error instanceof DriveError && msg) {
+    return msg
+  }
+
+  if (!msg) {
+    return 'Google Drive sync failed. Please try again.'
   }
 
   if (

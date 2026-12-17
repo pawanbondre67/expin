@@ -9,7 +9,12 @@ import { useExpenseStore } from '@/store/expenseStore'
 import { useFriendStore } from '@/store/friendStore'
 import { useRecurringStore } from '@/store/recurringStore'
 import { hashPin, verifyPin } from '@/utils/pin'
-import { buildBackupPayload } from '@/utils/backup'
+import {
+  buildBackupPayload,
+  formatBackupCountsSummary,
+  getBackupCounts,
+  validateBackupPayload,
+} from '@/utils/backup'
 import { applyBackupPayload } from '@/utils/importBackup'
 import { useConfirm } from '@/context/ConfirmContext'
 import { GoogleDriveBackupCard } from '@/components/settings/GoogleDriveBackupCard'
@@ -111,6 +116,20 @@ export function Settings() {
       try {
         const text = await file.text()
         const data = JSON.parse(text)
+        if (!validateBackupPayload(data)) {
+          toast.error('Invalid backup file')
+          return
+        }
+        const ok = await confirm({
+          title: "Replace this device's data?",
+          message: `Import "${file.name}" (${formatBackupCountsSummary(
+            getBackupCounts(data),
+          )})? This replaces the data on this device. A PIN stored in the file replaces the current one; otherwise the current PIN is kept.`,
+          confirmLabel: 'Import',
+          cancelLabel: 'Cancel',
+          destructive: true,
+        })
+        if (!ok) return
         if (!applyBackupPayload(data)) {
           toast.error('Invalid backup file')
           return

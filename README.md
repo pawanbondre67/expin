@@ -2,7 +2,7 @@
 
 Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily money, who owes whom, and back up to your own Google Drive — no server required for core use.
 
-**Version:** 2.1.10 · shown in **Settings** footer
+**Version:** 2.1.11 · shown in **Settings** footer
 
 ---
 
@@ -105,21 +105,23 @@ Mobile-first personal finance + **people ledger** (Khatabook-style). Track daily
 | Method | Status | Where |
 |--------|--------|--------|
 | On-device storage (localStorage) | ✅ | Zustand persist |
-| Export / import JSON | ✅ | Settings → Data |
+| Export / import JSON | ✅ | Settings → Data; import asks before replacing |
 | Google Drive encrypted backup | ✅ | Settings or mobile cloud button |
-| Restore from Drive (pick file) | ✅ | Shows item counts before overwrite |
+| Restore from Drive (pick file) | ✅ | Shows counts, keeps the device PIN, saves a safety copy first |
 
 | Capability | Status | Notes |
 |------------|--------|--------|
 | Single sync file `expin-sync.json` per Google account | ✅ | Folder: **Expin Backups** |
-| AES-256-GCM encryption on Drive | ✅ | Key = Google account + `VITE_BACKUP_SECRET` |
+| AES-256-GCM encryption on Drive | ✅ | Key = Google account + `VITE_BACKUP_SECRET` (build fails without it) |
 | No user backup password | ✅ | Sign in with Google to decrypt |
-| Block empty device from wiping Drive data | ✅ | Confirm before overwrite |
-| Friendly message + re-sign-in on expired Google token | ✅ | Auto retry once |
-| Omit PIN hash & secrets from cloud backup | ✅ | |
+| Block empty or stale device from replacing Drive data | ✅ | Compares cloud time + counts, confirms, re-checks before writing |
+| Overwrite prompt when another device changed the cloud copy | ✅ | Even for deletions/edits, within a 5-minute clock tolerance |
+| Friendly message + re-sign-in on expired Google token | ✅ | Auto retry once, no double consent popup |
+| Cloud restore never changes the device PIN | ✅ | Old backups stored a blank hash that disabled the lock |
+| Safety copy before Restore | ✅ | Timestamped encrypted `expin-backup-*.json` in Drive |
+| Auto-rotation of old snapshots | 📋 | Snapshots are kept; prune them in Drive manually |
 | Auto-backup (daily / on change) | 📋 | Manual sync only today |
-| Keep last N timestamped backups on Drive | 📋 | Legacy `expin-backup-*.json` supported on restore |
-| Backup before Import / Clear all | 📋 | |
+| Backup before Import / Clear all | 📋 | Local import now confirms; neither creates a Drive snapshot |
 | Real-time multi-device sync | 📋 | **Not planned** — backup/restore only |
 
 ### App experience (Web & UI)
@@ -144,7 +146,7 @@ These are **not all built yet** — they describe where Expin is headed:
 
 1. **Complete daily money** — recurring bills visible again, receipt OCR polished, category budgets  
 2. **Smarter people ledger** — reminders, clearer collect vs gift vs lend  
-3. **Safer cloud** — optional scheduled backup, snapshot history, backup-before-destructive-action  
+3. **Safer cloud** — optional scheduled backup, automatic snapshot rotation  
 4. **Richer insights** — calendar view, trends, exportable reports  
 5. **Stay local-first** — no account server for core app; optional encrypted Drive only  
 
@@ -161,9 +163,11 @@ Detailed engineering checklist: **[PLAN.md](./PLAN.md)**
 ```bash
 VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 
-# Recommended in production (32+ char random string)
+# Required for production builds (16+ chars; use a 32+ char random string)
 VITE_BACKUP_SECRET=your-long-random-string-here
 ```
+
+Production builds (`npm run build`, including the APK) refuse to run without a `VITE_BACKUP_SECRET` of 16+ characters, because the old fallback was a constant published in this repository. Use the **same** value for the hosted web app and the APK: the encryption key is the Google account id plus this secret, and each backup stores a fingerprint of it so a mismatched build reports a key mismatch instead of decrypting garbage. Changing the value makes existing cloud backups unreadable.
 
 4. **Settings → Sync to Drive** or tap the **cloud** icon in the mobile header  
 
@@ -175,9 +179,13 @@ VITE_BACKUP_SECRET=your-long-random-string-here
 
 **Sign-in expired** — Tap sync again and sign in when Google prompts. Use **Sign out** in Drive settings if stuck.
 
+**`Overwrite Google Drive backup?`** — Google Drive holds a newer or larger copy than this device (for example after syncing from another device, or restoring an older snapshot). Restore from Drive if the cloud copy is the one you want, or confirm to replace it with this device's data. A second change between the check and the upload is rejected with "changed since it was checked" — tap Sync again to review the new copy.
+
+**Could not decrypt / different app build** — the backup was encrypted by a build with a different `VITE_BACKUP_SECRET` (or a different Google account). Use the build/secret that created it. The error names this explicitly; it is not a sign-in problem.
+
 **APK downloads as `expin-android.zip`** — the server sent the file without the Android package MIME type, so the browser sniffed the ZIP container and renamed it. The app now serves `.apk` files as `application/vnd.android.package-archive` with `Content-Disposition: attachment` (see the `expin-apk-download` plugin in `vite.config.js` and `public/_headers` for static hosts). Delete the old `.zip` and download again. Note that an APK only installs on **Android**; iOS always saves it as a plain zip and cannot install it.
 
-**Cleared device then synced** — Drive may now hold an empty backup. Restore only works if an older file still exists in **Expin Backups**. The app now warns before overwriting a non-empty cloud copy.
+**Cleared device then synced** — Drive may now hold an empty backup. Restore only works if an older file still exists in **Expin Backups**; Restore also saves a timestamped safety copy of the current device data before replacing it. Syncing never silently replaces a cloud copy that is newer or has more entries.
 
 ---
 
@@ -352,7 +360,7 @@ src/
   components/         dashboard, expenses, friends, categories, settings, layout
   store/              expenseStore, friendStore, settingsStore, recurringStore
   services/google/    OAuth, Drive upload/list/download
-  utils/              backup, backupCrypto, driveSyncGuard, driveErrors, categories, …
+  utils/              backup, backupCrypto, driveSyncGuard, driveSyncDecision, driveErrors, categories, …
 ```
 
 ---

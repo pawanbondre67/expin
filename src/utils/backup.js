@@ -19,7 +19,11 @@ export function buildBackupPayload({
 
   const safeSettings = { ...settingsCopy }
   if (omitSecrets) {
-    safeSettings.pinHash = ''
+    // Never put the PIN hash in a cloud backup. A blank hash used to be written
+    // here, and restoring it silently disabled the device lock. Omitting the
+    // field lets import keep whatever PIN the device already has.
+    delete safeSettings.pinHash
+    delete safeSettings.pinEnabled
     safeSettings.googleAccountEmail = ''
     safeSettings.lastDriveBackupAt = null
     safeSettings.driveSyncFileId = null

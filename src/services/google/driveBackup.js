@@ -130,29 +130,74 @@ async function updateSyncFile(accessToken, fileId, jsonText) {
   return res.json()
 }
 
-/** Update one cloud file (create on first sync). No password — plain JSON. */
-export async function syncBackupToDrive(accessToken, jsonText, knownFileId) {
-  const folderId = await ensureBackupFolder(accessToken)
-  let fileId = knownFileId
+async function getFileMeta(accessToken, fileId) {
+  return driveJson(`/files/${fileId}?fields=id,name,modifiedTime`, accessToken)
+}
 
-  if (fileId) {
+function driveConflictError() {
+  return new DriveError(
+    'The Google Drive backup changed since it was checked. Tap Sync again to review it.',
+    { code: 'conflict' },
+  )
+}
+
+/**
+ * `expectedModifiedTime` is the server timestamp seen by the confirmation
+ * step:
+ * - a string: that exact file revision,
+ * - null: no file existed,
+ * - undefined: unknown (the user chose to overwrite an unreadable backup).
+ */
+function matchesExpected(modifiedTime, expectedModifiedTime) {
+  if (expectedModifiedTime === undefined) return true
+  return (modifiedTime || null) === expectedModifiedTime
+}
+
+/** Update one cloud file (create on first sync). Payload is encrypted JSON. */
+export async function syncBackupToDrive(
+  accessToken,
+  jsonText,
+  knownFileId,
+  { expectedModifiedTime } = {},
+) {
+  const folderId = await ensureBackupFolder(accessToken)
+
+  if (knownFileId) {
     try {
-      return await updateSyncFile(accessToken, fileId, jsonText)
+      const meta = await getFileMeta(accessToken, knownFileId)
+      if (!matchesExpected(meta?.modifiedTime, expectedModifiedTime)) {
+        throw driveConflictError()
+      }
+      return await updateSyncFile(accessToken, knownFileId, jsonText)
     } catch (e) {
-      if (e instanceof DriveError && e.code === 'auth') throw e
-      fileId = null
+      if (
+        e instanceof DriveError &&
+        (e.code === 'auth' || e.code === 'conflict')
+      ) {
+        throw e
+      }
+      // Missing/inaccessible cached id: fall back to finding the sync file.
     }
   }
 
   const existing = await findSyncFile(accessToken, folderId)
   if (existing?.id) {
+    if (!matchesExpected(existing.modifiedTime, expectedModifiedTime)) {
+      throw driveConflictError()
+    }
     return updateSyncFile(accessToken, existing.id, jsonText)
+  }
+
+  // The check saw a file but it is gone now; let the next tap re-confirm
+  // rather than silently replacing it with a new one.
+  if (typeof expectedModifiedTime === 'string') {
+    throw driveConflictError()
   }
 
   return createSyncFile(accessToken, folderId, jsonText)
 }
 
-/** @deprecated Use syncBackupToDrive — kept for legacy timestamped backups if needed */
+/** Create a timestamped copy (used as the pre-restore safety snapshot). */
 export async function uploadBackup(accessToken, jsonText) {
   const folderId = await ensureBackupFolder(accessToken)
   const name = backupFileName()
@@ -186,7 +231,7 @@ export async function uploadBackup(accessToken, jsonText) {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.error?.message || 'Backup upload failed')
+    throwDriveApiError(res, err)
   }
   return res.json()
 }

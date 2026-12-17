@@ -9,7 +9,6 @@ const OAUTH_SCOPES = `${DRIVE_FILE_SCOPE} ${USERINFO_EMAIL_SCOPE}`
 
 const TOKEN_KEY = 'expin-google-token'
 const EMAIL_KEY = 'expin-google-email'
-const SUB_KEY = 'expin-google-sub'
 const FOLDER_KEY = 'expin-drive-folder-id'
 
 function loadGsiScript() {
@@ -122,6 +121,9 @@ function requestToken(prompt) {
         }
         const expiresAt = Date.now() + (response.expires_in || 3600) * 1000
         writeStoredToken(response.access_token, expiresAt)
+        // A new token may belong to another Google account; its Drive folder
+        // id is not interchangeable with the previous account's.
+        sessionStorage.removeItem(FOLDER_KEY)
         resolve(response.access_token)
       },
     })
@@ -147,18 +149,19 @@ export async function fetchGoogleUserEmail(accessToken) {
   return profile?.email ?? null
 }
 
-/** Stable Google user id — used to derive encryption key (no user password). */
+/**
+ * Stable Google user id — used to derive the encryption key (no user
+ * password). Always resolve it with the current token: a cached value can
+ * belong to a different account after a silent re-auth, and the key must
+ * match the token that actually writes the file.
+ */
 export async function getGoogleUserSub(accessToken) {
-  const cached = sessionStorage.getItem(SUB_KEY)
-  if (cached) return cached
   const profile = await fetchGoogleUserProfile(accessToken)
-  if (profile?.sub) sessionStorage.setItem(SUB_KEY, profile.sub)
   return profile?.sub ?? null
 }
 
 function cacheGoogleProfile(profile) {
   if (profile?.email) sessionStorage.setItem(EMAIL_KEY, profile.email)
-  if (profile?.sub) sessionStorage.setItem(SUB_KEY, profile.sub)
 }
 
 /** Sign in (shows Google account picker / consent). */
@@ -213,6 +216,5 @@ export function signOutGoogle() {
   }
   invalidateGoogleSession()
   sessionStorage.removeItem(EMAIL_KEY)
-  sessionStorage.removeItem(SUB_KEY)
   sessionStorage.removeItem(FOLDER_KEY)
 }

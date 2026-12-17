@@ -17,7 +17,10 @@ export async function runWithGoogleDrive(
 
   while (true) {
     try {
-      const token = await getGoogleAccessToken({ forceConsent: retried })
+      // On a retry the catch block has already signed in explicitly, so this
+      // must reuse that fresh token. Passing forceConsent again opened a
+      // second Google consent popup.
+      const token = await getGoogleAccessToken()
       const sub = await getGoogleUserSub(token)
       if (!sub) {
         throw new DriveError(

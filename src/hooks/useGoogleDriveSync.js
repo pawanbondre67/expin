@@ -29,6 +29,7 @@ export function useGoogleDriveSync() {
   const friends = useFriendStore((s) => s.friends)
   const transactions = useFriendStore((s) => s.transactions)
   const driveSyncFileId = useSettingsStore((s) => s.driveSyncFileId)
+  const lastDriveBackupAt = useSettingsStore((s) => s.lastDriveBackupAt)
   const setGoogleAccountEmail = useSettingsStore((s) => s.setGoogleAccountEmail)
   const setLastDriveBackup = useSettingsStore((s) => s.setLastDriveBackup)
   const setDriveSyncFileId = useSettingsStore((s) => s.setDriveSyncFileId)
@@ -66,13 +67,15 @@ export function useGoogleDriveSync() {
               omitSecrets: true,
             })
 
-            const allowed = await confirmDriveSyncSafe({
-              confirm,
-              localPayload: payload,
-              token,
-              googleSub: sub,
-              driveSyncFileId,
-            })
+            const { allowed, expectedModifiedTime } =
+              await confirmDriveSyncSafe({
+                confirm,
+                localPayload: payload,
+                token,
+                googleSub: sub,
+                driveSyncFileId,
+                lastDriveBackupAt,
+              })
             if (!allowed) {
               throw new DriveSyncAborted()
             }
@@ -81,9 +84,16 @@ export function useGoogleDriveSync() {
               JSON.stringify(payload),
               sub,
             )
-            const file = await syncBackupToDrive(token, encryptedJson, driveSyncFileId)
+            const file = await syncBackupToDrive(
+              token,
+              encryptedJson,
+              driveSyncFileId,
+              { expectedModifiedTime },
+            )
             if (file?.id) setDriveSyncFileId(file.id)
-            setLastDriveBackup(new Date().toISOString())
+            // Use the server timestamp: the next sync compares against it,
+            // and the device clock may be off.
+            setLastDriveBackup(file?.modifiedTime || new Date().toISOString())
           },
           {
             onSignedIn: (email) => {
@@ -119,6 +129,7 @@ export function useGoogleDriveSync() {
       friends,
       transactions,
       driveSyncFileId,
+      lastDriveBackupAt,
       setGoogleAccountEmail,
       setLastDriveBackup,
       setDriveSyncFileId,

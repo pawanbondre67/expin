@@ -39,12 +39,16 @@ export function applyBackupPayload(data) {
     if (s.theme) setTheme(s.theme)
     if (s.savingsGoalTarget != null) setSavingsGoalTarget(s.savingsGoalTarget)
     if (s.receiptApiKey != null) setReceiptApiKey(s.receiptApiKey)
-    if (s.pinHash != null) setPinHash(s.pinHash)
 
+    // Only a non-empty hash may set a PIN. Older Drive backups stored an empty
+    // string here; applying it used to turn the lock off after every restore.
+    if (s.pinHash) setPinHash(s.pinHash)
+
+    const pinHash = useSettingsStore.getState().pinHash
     useSettingsStore.setState({
       customCategories: s.customCategories ?? [],
       budgetAlertDismissedMonth: s.budgetAlertDismissedMonth ?? '',
-      pinEnabled: Boolean(s.pinHash),
+      pinEnabled: Boolean(pinHash),
     })
   }
 

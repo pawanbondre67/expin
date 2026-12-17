@@ -1,5 +1,5 @@
 /** Encrypted cloud backup wrapper (stored on Google Drive). */
-export const BACKUP_WRAPPER_VERSION = 2
+export const BACKUP_WRAPPER_VERSION = 3
 export const BACKUP_FORMAT = 'expin-backup'
 
 const KDF_ITERATIONS = 310_000
@@ -10,8 +10,27 @@ function getAppSecret() {
   const fromEnv = import.meta.env.VITE_BACKUP_SECRET?.trim()
   if (fromEnv) return fromEnv
   if (import.meta.env.DEV) return 'expin-dev-backup-secret'
-  console.warn('Expin: set VITE_BACKUP_SECRET in production for stronger Drive encryption')
-  return 'expin-prod-fallback-set-VITE_BACKUP_SECRET'
+  // A fixed fallback here would make every production backup decryptable with
+  // a constant that is published in the source. Refuse instead of pretending
+  // the file is encrypted.
+  throw new Error(
+    'Google Drive backup encryption is not configured in this build. Set VITE_BACKUP_SECRET and rebuild.',
+  )
+}
+
+/**
+ * Short fingerprint of the app secret, stored in the wrapper so a backup made
+ * by a different build is reported as a key mismatch instead of a confusing
+ * "wrong Google account" error. It is a hash, not the secret itself.
+ */
+async function appSecretKeyId() {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(getAppSecret()),
+  )
+  return Array.from(new Uint8Array(digest).slice(0, 8))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
 }
 
 function toBase64(bytes) {
@@ -31,7 +50,9 @@ function fromBase64(b64) {
   return bytes
 }
 
-async function deriveKey(googleSub, saltBytes) {
+async function deriveKey(googleSub, saltBytes, iterations = KDF_ITERATIONS) {
+  const rounds =
+    Number.isInteger(iterations) && iterations > 0 ? iterations : KDF_ITERATIONS
   const material = `${googleSub}:${getAppSecret()}`
   const enc = new TextEncoder()
   const keyMaterial = await crypto.subtle.importKey(
@@ -45,7 +66,7 @@ async function deriveKey(googleSub, saltBytes) {
     {
       name: 'PBKDF2',
       salt: saltBytes,
-      iterations: KDF_ITERATIONS,
+      iterations: rounds,
       hash: 'SHA-256',
     },
     keyMaterial,
@@ -69,17 +90,6 @@ export async function encryptBackupForDrive(innerJson, googleSub) {
     enc.encode(innerJson),
   )
 
-  let meta = {}
-  try {
-    const parsed = JSON.parse(innerJson)
-    meta = {
-      expenseCount: parsed.expenses?.length ?? 0,
-      friendCount: parsed.friends?.length ?? 0,
-    }
-  } catch {
-    /* ignore */
-  }
-
   return JSON.stringify({
     format: BACKUP_FORMAT,
     version: BACKUP_WRAPPER_VERSION,
@@ -87,11 +97,11 @@ export async function encryptBackupForDrive(innerJson, googleSub) {
     algorithm: 'AES-256-GCM',
     kdf: 'PBKDF2',
     kdfIterations: KDF_ITERATIONS,
+    keyId: await appSecretKeyId(),
     salt: toBase64(salt),
     iv: toBase64(iv),
     ciphertext: toBase64(new Uint8Array(ciphertext)),
     exportedAt: new Date().toISOString(),
-    meta,
   })
 }
 
@@ -100,18 +110,36 @@ export async function decryptBackupFromDrive(wrapper, googleSub) {
   if (wrapper.format !== BACKUP_FORMAT) {
     throw new Error('Unknown backup format')
   }
+  if (wrapper.version != null && wrapper.version > BACKUP_WRAPPER_VERSION) {
+    throw new Error(
+      'This backup was created by a newer app version. Update the app and try again.',
+    )
+  }
   if (!googleSub) throw new Error('Sign in with the same Google account to decrypt')
+
+  // Detect a different build secret (e.g. web vs APK built with another
+  // VITE_BACKUP_SECRET) before attempting GCM and blaming the account.
+  if (wrapper.keyId) {
+    const keyId = await appSecretKeyId()
+    if (keyId !== wrapper.keyId) {
+      throw new Error(
+        'This backup was encrypted with a different app build or VITE_BACKUP_SECRET. Use the same build that created it.',
+      )
+    }
+  }
 
   const salt = fromBase64(wrapper.salt)
   const iv = fromBase64(wrapper.iv)
   const ciphertext = fromBase64(wrapper.ciphertext)
-  const key = await deriveKey(googleSub, salt)
+  const key = await deriveKey(googleSub, salt, wrapper.kdfIterations)
 
   try {
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext)
     return JSON.parse(new TextDecoder().decode(plain))
   } catch {
-    throw new Error('Could not decrypt — sign in with the Google account that created this backup')
+    throw new Error(
+      'Could not decrypt — sign in with the Google account that created this backup',
+    )
   }
 }
 
